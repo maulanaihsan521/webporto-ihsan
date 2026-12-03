@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -40,10 +40,11 @@ export function SiteHeader({ marketEnabled = true }: { marketEnabled?: boolean }
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
-  // A11Y (Task 12): dropdown "More" bisa dibuka via keyboard (Enter/Space),
-  // ditutup dgn Escape, dan otomatis tertutup saat pindah halaman.
-  const [moreOpen, setMoreOpen] = useState(false);
-  useEffect(() => setMoreOpen(false), [pathname]);
+  // MODERN WEB (2026-12-03, modern-web-guidance: ui-components/dialog.md
+  // Rule 3 — menu → popover attribute): dropdown "More" pakai native
+  // popover="auto" — light-dismiss (klik luar) & Escape ditangani browser,
+  // panel di top layer (tidak ke-clip overflow). Tanpa state & handler JS.
+  const moreMenuRef = useRef<HTMLDivElement>(null);
   // THEME FIX: pakai resolvedTheme (bukan theme). defaultTheme="system" →
   // theme bisa bernilai "system" sehingga ikon & toggle logic SALAH
   // (OS dark tapi ikon menunjukkan Moon, klik pertama tidak mengubah apa pun).
@@ -53,10 +54,19 @@ export function SiteHeader({ marketEnabled = true }: { marketEnabled?: boolean }
 
   useEffect(() => setMounted(true), []);
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 20);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    // MODERN WEB: sentinel + IntersectionObserver (event-driven) menggantikan
+    // scroll listener per-frame. Sentinel 1px di 20px dari atas dokumen —
+    // tidak intersect = header dalam keadaan "scrolled" (mengecil + glass).
+    const sentinel = document.createElement("div");
+    sentinel.style.cssText =
+      "position:absolute;top:20px;left:0;width:1px;height:1px;pointer-events:none;";
+    document.body.prepend(sentinel);
+    const io = new IntersectionObserver(([entry]) => setScrolled(!entry.isIntersecting));
+    io.observe(sentinel);
+    return () => {
+      io.disconnect();
+      sentinel.remove();
+    };
   }, []);
 
   return (
@@ -120,62 +130,71 @@ export function SiteHeader({ marketEnabled = true }: { marketEnabled?: boolean }
                   </Link>
                 );
               })}
-              <div
-                className="relative group"
-                onKeyDown={(e) => {
-                  if (e.key === "Escape") {
-                    setMoreOpen(false);
-                    (e.currentTarget.querySelector("button"))?.focus();
-                  }
-                }}
-              >
+              <div className="relative">
+                {/* MODERN WEB: popovertarget → native popover (lihat
+                    .popover-menu di globals.css utk posisi & animasi
+                    @starting-style). aria-expanded diekspos native oleh
+                    popovertarget button. */}
                 <button
-                  onClick={() => setMoreOpen((v) => !v)}
-                  aria-haspopup="true"
-                  aria-expanded={moreOpen}
+                  type="button"
+                  popoverTarget="nav-more-menu"
                   className="px-3 py-2 text-sm font-medium text-foreground/70 hover:text-foreground rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   More
                 </button>
                 <div
-                  className={cn(
-                    "absolute top-full right-0 pt-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-all",
-                    moreOpen && "opacity-100 visible"
-                  )}
+                  ref={moreMenuRef}
+                  id="nav-more-menu"
+                  popover="auto"
+                  className="popover-menu glass-strong rounded-xl p-1 shadow-xl"
                 >
-                  <div className="glass-strong rounded-xl p-1 min-w-44 shadow-xl">
-                    {NAV.slice(8).map((item) => {
-                      const active = pathname.startsWith(item.href);
-                      return (
-                        <Link
-                          key={item.href}
-                          href={item.href}
-                          className={cn(
-                            "block px-3 py-2 text-sm rounded-lg",
-                            active ? "bg-primary/10 text-primary" : "hover:bg-accent"
-                          )}
-                        >
-                          {item.label}
-                        </Link>
-                      );
-                    })}
-                  </div>
+                  {NAV.slice(8).map((item) => {
+                    const active = pathname.startsWith(item.href);
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => moreMenuRef.current?.hidePopover()}
+                        className={cn(
+                          "block px-3 py-2 text-sm rounded-lg",
+                          active ? "bg-primary/10 text-primary" : "hover:bg-accent"
+                        )}
+                      >
+                        {item.label}
+                      </Link>
+                    );
+                  })}
                 </div>
               </div>
             </nav>
 
             <div className="flex items-center gap-1.5">
-              {mounted && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  // A11Y: visual tetap size-9, hit area diperluas via after pseudo
-                  // (36px → 48px ≥ 44px WCAG 2.5.5) tanpa menggeser layout header.
-                  className="size-9 rounded-lg relative after:absolute after:-inset-1.5 after:content-['']"
-                  onClick={() => setTheme(isDark ? "light" : "dark")}
-                  aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-                  aria-pressed={isDark}
-                >
+              {/* LAYOUT FIX (modern-web-guidance review): tombol theme
+                  dirender SELALU — sebelum hydrate pakai ikon netral — supaya
+                  header tidak shift saat ikon muncul (sebelumnya gated di
+                  belakang `mounted`). Ikon sun/moon berganti setelah mount. */}
+              <Button
+                variant="ghost"
+                size="icon"
+                // A11Y: visual tetap size-9, hit area diperluas via after pseudo
+                // (36px → 48px ≥ 44px WCAG 2.5.5) tanpa menggeser layout header.
+                className="size-9 rounded-lg relative after:absolute after:-inset-1.5 after:content-['']"
+                onClick={() => {
+                  if (!mounted) return;
+                  setTheme(isDark ? "light" : "dark");
+                }}
+                aria-label={
+                  mounted
+                    ? isDark
+                      ? "Switch to light mode"
+                      : "Switch to dark mode"
+                    : "Ganti tema"
+                }
+                aria-pressed={mounted ? isDark : undefined}
+              >
+                {!mounted ? (
+                  <Moon className="size-4 opacity-50" />
+                ) : (
                   <AnimatePresence mode="wait" initial={false}>
                     {isDark ? (
                       <motion.span key="sun" initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: 90, opacity: 0 }}>
@@ -187,8 +206,8 @@ export function SiteHeader({ marketEnabled = true }: { marketEnabled?: boolean }
                       </motion.span>
                     )}
                   </AnimatePresence>
-                </Button>
-              )}
+                )}
+              </Button>
               <Button asChild size="sm" className="hidden sm:inline-flex rounded-lg">
                 <Link href="/contact">Hire Me</Link>
               </Button>

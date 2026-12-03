@@ -32,6 +32,20 @@ export function SectionReveal({
     const el = ref.current;
     if (!el) return;
 
+    // MODERN WEB (2026-12-03, modern-web-guidance:
+    // ui-behaviors/scroll-entry-exit-effects.md): browser dengan CSS
+    // scroll-driven animations → reveal di-drive CSS `animation-timeline:
+    // view()` via kelas .section-reveal-css (globals.css) — tanpa
+    // observer/listener JS. Kelas ditambahkan pre-paint (layout effect),
+    // jadi tanpa flash; reduced-motion ditangani @media di CSS-nya.
+    if (
+      delay === 0 &&
+      CSS.supports("(animation-timeline: view()) and (animation-range: entry)")
+    ) {
+      el.classList.add("section-reveal-css");
+      return;
+    }
+
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       return; // tidak pernah disembunyikan — langsung tampil statis
     }
@@ -52,7 +66,7 @@ export function SectionReveal({
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [delay]);
 
   const concealed = hidden && !visible;
 

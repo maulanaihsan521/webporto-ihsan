@@ -16,6 +16,7 @@ import { Image as ImageIcon,
   Layers,
   ExternalLink } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { OptimizedImage } from "@/components/optimized-image";
 import { Counter } from "@/components/motion-primitives";
 import { cn } from "@/lib/utils";
 
@@ -328,7 +329,7 @@ export function GalleryView({
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 1.02 }}
                   transition={{ duration: 0.25, ease: "easeOut" }}
-                  className="flex h-full w-full items-center justify-center p-4"
+                  className="relative flex h-full w-full items-center justify-center p-4"
                 >
                   {current.type === "VIDEO" ? (
                     <div className="flex h-full w-full flex-col items-center justify-center gap-4 text-center">
@@ -349,10 +350,11 @@ export function GalleryView({
                       </div>
                     </div>
                   ) : (
-                    <img
+                    <OptimizedImage
                       src={current.url}
                       alt={current.title}
-                      className="max-h-full max-w-full object-contain"
+                      priority
+                      className="object-contain"
                     />
                   )}
                 </motion.div>
@@ -456,14 +458,17 @@ function GalleryCard({
       aria-label={`Buka media: ${g.title}`}
     >
       <div className="absolute inset-0">
-        { }
-        <img
+        {/* MODERN WEB: next/image via OptimizedImage — auto resize/WebP;
+            `eager` dipetakan ke priority (fetchpriority high) untuk media
+            pertama yang terlihat, sisanya lazy (guide:
+            performance/optimize-image-priority.md — jangan gabungkan
+            fetchpriority high DENGAN loading lazy) */}
+        <OptimizedImage
           src={thumb}
           alt={g.title}
-          loading={eager ? "eager" : "lazy"}
-          fetchPriority={eager ? "high" : "low"}
-          decoding="async"
+          priority={eager}
           className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
         />
       </div>
 

@@ -8,9 +8,20 @@ export function ScrollToTop() {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setShow(window.scrollY > 600);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    // MODERN WEB (2026-12-03): sentinel + IntersectionObserver (event-driven)
+    // menggantikan scroll listener per-frame. Sentinel 1px diposisikan
+    // 600px dari atas dokumen — tidak intersect = user sudah scroll
+    // melewati 600px → tampilkan tombol.
+    const sentinel = document.createElement("div");
+    sentinel.style.cssText =
+      "position:absolute;top:600px;left:0;width:1px;height:1px;pointer-events:none;";
+    document.body.prepend(sentinel);
+    const io = new IntersectionObserver(([entry]) => setShow(!entry.isIntersecting));
+    io.observe(sentinel);
+    return () => {
+      io.disconnect();
+      sentinel.remove();
+    };
   }, []);
 
   return (

@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Briefcase, Star, ArrowRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { OptimizedImage } from "@/components/optimized-image";
 import { truncate, stripHtml } from "@/lib/utils";
 
 interface RelatedProject {
@@ -37,11 +38,17 @@ export function RelatedProjectsCarousel({ projects }: { projects: RelatedProject
     checkScroll();
     const el = scrollRef.current;
     if (!el) return;
+    // MODERN WEB (2026-12-03): ResizeObserver menggantikan window resize
+    // listener (event-driven per elemen). Scroll listener dipertahankan
+    // passive — update state panah adalah "lightweight visual update" yang
+    // memang pantas di event scroll; work berat baru yang wajib pindah ke
+    // `scrollend` (guide: performance/defer-work-until-scroll-ends.md).
+    const ro = new ResizeObserver(checkScroll);
+    ro.observe(el);
     el.addEventListener("scroll", checkScroll, { passive: true });
-    window.addEventListener("resize", checkScroll);
     return () => {
+      ro.disconnect();
       el.removeEventListener("scroll", checkScroll);
-      window.removeEventListener("resize", checkScroll);
     };
   }, []);
 
@@ -101,13 +108,14 @@ export function RelatedProjectsCarousel({ projects }: { projects: RelatedProject
               <Link href={`/portfolio/${p.slug}`} className="group block h-full">
                 <Card className="glass relative h-full overflow-hidden p-0 lift">
                   <div className="relative aspect-[16/10] overflow-hidden">
+                    {/* MODERN WEB: next/image via OptimizedImage — auto
+                        resize/WebP (sebelumnya raw <img> full-size) */}
                     {thumb ? (
-                       
-                      <img
+                      <OptimizedImage
                         src={thumb}
                         alt={p.title}
-                        loading="lazy"
                         className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
+                        sizes="(max-width: 640px) 85vw, 340px"
                       />
                     ) : (
                       <div className="flex size-full items-center justify-center bg-primary">

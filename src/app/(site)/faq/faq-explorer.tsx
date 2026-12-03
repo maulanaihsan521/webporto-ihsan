@@ -1,11 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Search, HelpCircle, X, MessageCircle, Tag } from "lucide-react";
-import { Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger } from "@/components/ui/accordion";
+import { Search, HelpCircle, X, MessageCircle, Tag, ChevronDown } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import Link from "next/link";
@@ -167,22 +163,29 @@ export function FaqExplorer({ items }: FaqExplorerProps) {
                 </div>
 
                 <Card className="glass overflow-hidden p-2 sm:p-4">
-                  <Accordion type="single" collapsible className="w-full">
-                    {list.map((f) => (
-                      <AccordionItem
-                        key={f.id}
-                        value={f.id}
-                        className="border-border/60 px-2 last:border-b-0"
-                      >
-                        <AccordionTrigger className="text-left text-sm font-semibold hover:no-underline sm:text-base">
-                          {f.question}
-                        </AccordionTrigger>
-                        <AccordionContent className="text-sm leading-relaxed text-muted-foreground">
-                          {f.answer}
-                        </AccordionContent>
-                      </AccordionItem>
-                    ))}
-                  </Accordion>
+                  {/* MODERN WEB (2026-12-03, modern-web-guidance:
+                      ui-components/accordion.md): accordion native
+                      <details>/<summary> — semantics disclosure bawaan
+                      browser, atribut name membuat exclusive accordion
+                      per kategori (pengganti Radix type="single"),
+                      animasi height via ::details-content (globals.css).
+                      Marker/chevron diletakkan SEBELUM label sesuai
+                      panduan (mudah dipindai, field of view low-vision). */}
+                  {list.map((f) => (
+                    <details
+                      key={f.id}
+                      name={`faq-${slug}`}
+                      className="faq-item border-b border-border/60 px-2 last:border-b-0"
+                    >
+                      <summary className="faq-summary flex cursor-pointer items-center gap-2.5 py-3 text-left text-sm font-semibold sm:text-base">
+                        <ChevronDown className="faq-chevron size-4 shrink-0 text-muted-foreground" />
+                        {f.question}
+                      </summary>
+                      <div className="pb-4 pl-[1.675rem] text-sm leading-relaxed text-muted-foreground">
+                        {f.answer}
+                      </div>
+                    </details>
+                  ))}
                 </Card>
               </section>
             );

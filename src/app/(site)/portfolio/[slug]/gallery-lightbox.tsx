@@ -35,20 +35,18 @@ export function GalleryLightbox({ images }: { images: GalleryImage[] }) {
     setActive((i) => (i - 1 + images.length) % images.length);
   }, [images.length]);
 
-  // keyboard navigation while modal open
+  // MODERN WEB cleanup (2026-12-03): Escape & scroll-lock DITANGANI Radix
+  // Dialog (ui/dialog.tsx) — sebelumnya duplikat manual (body overflow
+  // hidden + Escape handler). Keyboard navigasi panah tetap di sini.
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "ArrowRight") next();
       else if (e.key === "ArrowLeft") prev();
-      else if (e.key === "Escape") setOpen(false);
     };
     window.addEventListener("keydown", onKey);
-    // lock body scroll
-    document.body.style.overflow = "hidden";
     return () => {
       window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
     };
   }, [open, next, prev]);
 

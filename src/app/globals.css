@@ -931,3 +931,137 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* ============================================================
+   MODERN WEB GUIDANCE (2026-12-03) — Review & Iteration berdasarkan
+   github.com/GoogleChrome/modern-web-guidance (skill ter-install di
+   skills/modern-web-guidance/). Semua peningkatan di bawah adalah
+   progressive enhancement: di browser tanpa dukungan fitur, perilaku
+   lama (JS fallback) tetap jalan dari komponen terkait.
+   ============================================================ */
+
+/* -- Anchor scroll halus (audit: TOC/anchor links jump abrupt).
+      Offset per-target sudah di-handle scroll-margin-top/mt-* di
+      elemen masing-masing; reduced-motion sudah di-override di atas. -- */
+html {
+  scroll-behavior: smooth;
+}
+
+/* -- Tipografi (guide: improve-text-layout-and-legibility.md):
+      balance untuk heading (anti baris yatim janggal), pretty untuk
+      paragraf (anti orphan). No-op di browser lama. ------------------ */
+h1, h2, h3, h4, h5, h6 {
+  text-wrap: balance;
+}
+.prose-content p,
+.prose-content li,
+.prose-content blockquote {
+  text-wrap: pretty;
+}
+
+/* -- Safe-area (guide: user-experience/form-factor-adaptation.md):
+      class dipakai mobile-bottom-nav sejak lama tapi TIDAK PERNAH
+      didefinisikan — nav iPhone bisa tertutup home indicator. ----- */
+.safe-area-inset-bottom {
+  height: calc(4rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* -- Reading progress bar via CSS scroll-driven animation
+      (guide: ui-atoms/scroll-progress-indicator.md). Komponen
+      ReadingProgress memasang fallback scroll listener HANYA di browser
+      tanpa animation-timeline. Bar informatif (fill scaleX, bukan motion
+      dekoratif) → sengaja tidak dibungkus prefers-reduced-motion. ---- */
+@supports (animation-timeline: scroll()) {
+  @keyframes grow-progress {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+  .reading-progress-bar {
+    transform-origin: 0 50%;
+    animation: grow-progress auto linear;
+    /* HARUS setelah shorthand `animation` (shorthand me-reset timeline) */
+    animation-timeline: scroll(root block);
+  }
+}
+
+/* -- Reveal on-scroll via CSS view() timeline
+      (guide: ui-behaviors/scroll-entry-exit-effects.md). Kelas ditambah
+      komponen SectionReveal pre-paint hanya di browser yang mendukung;
+      fallback IntersectionObserver tetap ada di komponen. ------------ */
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes section-reveal-in {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .section-reveal-css {
+      animation: section-reveal-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+  }
+}
+
+/* -- Dropdown "More" di header: native popover + animasi top layer
+      (guide: ui-components/dialog.md Rule 3 — menu → popover attribute;
+      animate-to-from-top-layer.md untuk @starting-style). Light-dismiss
+      & Escape native; inset di-reset dari default UA popover (inset:0)
+      lalu di-anchor absolute ke tombolnya. --------------------------- */
+.popover-menu {
+  position: absolute;
+  inset: auto;
+  top: calc(100% + 8px);
+  right: 0;
+  margin: 0;
+  border: none;
+  width: max-content;
+  min-width: 11rem;
+  opacity: 0;
+  transform: translateY(-4px) scale(0.98);
+  transition:
+    opacity 150ms ease,
+    transform 150ms ease,
+    display 150ms allow-discrete,
+    overlay 150ms allow-discrete;
+}
+.popover-menu:popover-open {
+  opacity: 1;
+  transform: none;
+  @starting-style {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+/* -- FAQ accordion native <details> (guide: ui-components/accordion.md):
+      summary { list-style:none } hapus marker default; animasi buka/tutup
+      via ::details-content + interpolate-size (height auto → 0). ----- */
+.faq-summary {
+  list-style: none;
+}
+.faq-summary::-webkit-details-marker {
+  display: none;
+}
+.faq-chevron {
+  transition: transform 200ms ease;
+}
+.faq-item[open] .faq-chevron {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .faq-item::details-content {
+    interpolate-size: allow-keywords;
+    overflow: clip;
+    /* contain layout konstan antar state — cegah jitter transition */
+    contain: layout;
+    transition: block-size, content-visibility, display;
+    transition-duration: 0.25s;
+    transition-timing-function: ease-out;
+    /* tunda content-visibility:hidden sampai collapse selesai */
+    transition-behavior: allow-discrete;
+  }
+  .faq-item:not([open])::details-content {
+    block-size: 0;
+  }
+}
