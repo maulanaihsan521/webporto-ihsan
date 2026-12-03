@@ -651,13 +651,6 @@ body {
   color: var(--primary);
 }
 
-/* Status badge — dark translucent pill */
-.hero-status-badge {
-  background: var(--hero-card-secondary);
-  color: var(--hero-card-secondary-fg);
-  border: 1px solid var(--hero-card-border);
-}
-
 /* Social icon buttons */
 .hero-social-btn {
   background: var(--hero-card-secondary);

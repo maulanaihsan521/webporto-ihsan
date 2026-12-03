@@ -109,15 +109,6 @@ export default async function HomePage() {
             <div className="relative flex">
               {/* Konten teks di kiri (solid background) */}
               <div className="relative z-10 p-5 w-1/2 min-h-[320px] flex flex-col justify-center space-y-3" style={{ background: "var(--hero-card-bg)" }}>
-                {/* Status badge */}
-                <div className="hero-status-badge inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-medium w-fit">
-                  <span className="relative flex size-1.5">
-                    <span className="absolute inset-0 rounded-full bg-green-500 animate-ping opacity-75" />
-                    <span className="relative rounded-full bg-green-500 size-1.5" />
-                  </span>
-                  Available for freelance
-                </div>
-
                 {/* Headline — visual-only hero copy. Real H1 ada di desktop
                     version (line ~179) supaya accessibility tree dan SEO crawler
                     hanya melihat SATU H1 per page. Mobile pakai <p> dengan
@@ -247,16 +238,6 @@ export default async function HomePage() {
                 <div className="relative grid sm:grid-cols-[1.25fr_1fr] items-stretch">
                   {/* ---- LEFT: Text content ---- */}
                   <div className="relative z-10 p-6 sm:p-10 xl:p-12 flex flex-col justify-center gap-4 sm:gap-5">
-                    <SectionReveal>
-                      <div className="hero-status-badge inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-medium w-fit">
-                        <span className="relative flex size-2">
-                          <span className="absolute inset-0 rounded-full bg-green-500 animate-ping opacity-75" />
-                          <span className="relative rounded-full bg-green-500 size-2" />
-                        </span>
-                        Available for freelance projects
-                      </div>
-                    </SectionReveal>
-
                     <SectionReveal delay={0.1}>
                       <h1 className="hero-headline text-4xl sm:text-5xl lg:text-6xl">
                         <span className="block">Hi, saya</span>
