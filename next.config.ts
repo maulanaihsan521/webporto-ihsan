@@ -67,6 +67,9 @@ const nextConfig: NextConfig = {
   // ITERATION 2026-08-26: Optimasi bundle — tree-shake imports dari
   // library UI yang besar (lucide-react, radix, dll).
   experimental: {
+    // `next upgrade --agent=security` (2026-12-03): tandai upgrade keamanan
+    // Next.js 16.4.2 -> 16.5.0, sesuai instruksi handoff next upgrade.
+    agentUpgrade: "security",
     optimizePackageImports: [
       "lucide-react",
       "@radix-ui/react-accordion",
