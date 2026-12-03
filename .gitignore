@@ -112,3 +112,6 @@ scripts/list-services.js
 scripts/reorder-services.js
 # Salinan lokal laporan audit (file besar, disajikan via temp.sh; bukan aset repo)
 public/laporan-audit-iso-portofoliomaulanaihsan.pdf
+
+# Screenshot audit sandbox (lokal saja, tidak untuk repo)
+scripts/*.png
