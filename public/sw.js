@@ -12,7 +12,7 @@
  * Updated: 2026-08-04 (post re-test — added SRI verification)
  */
 
-const CACHE_VERSION = "v4-favicon-2026-09-11";
+const CACHE_VERSION = "v5-logo-infinity-2026-12-03";
 const CACHE_NAME = `maulana-portfolio-${CACHE_VERSION}`;
 
 // Static assets dengan integrity hash (SHA-256)

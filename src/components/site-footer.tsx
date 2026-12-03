@@ -82,8 +82,14 @@ export async function SiteFooter() {
           <div className="grid gap-12 lg:grid-cols-[1.4fr_repeat(4,1fr)]">
             <div className="space-y-4">
               <Link href="/" className="flex items-center gap-2 w-fit">
-                <div className="size-10 rounded-xl bg-primary flex items-center justify-center text-primary-foreground font-bold shadow-lg shadow-primary/30">
-                  MI
+                <div className="size-10 rounded-xl shadow-lg shadow-primary/30 overflow-hidden shrink-0">
+                  <img
+                    src="/logo-mi.png"
+                    alt="Logo Maulana Ihsan"
+                    width={40}
+                    height={40}
+                    className="size-10 object-cover"
+                  />
                 </div>
                 <div className="flex flex-col leading-none">
                   <span className="font-bold text-base">{s.owner_name || "Maulana Ihsan Rohim"}</span>

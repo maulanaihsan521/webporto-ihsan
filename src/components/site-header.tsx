@@ -73,8 +73,14 @@ export function SiteHeader({ marketEnabled = true }: { marketEnabled?: boolean }
             )}
           >
             <Link href="/" className="flex items-center gap-2 group shrink-0">
-              <div className="relative size-9 rounded-xl bg-primary flex items-center justify-center text-primary-foreground font-bold text-sm shadow-lg shadow-primary/30 group-hover:scale-110 transition-transform">
-                MI
+              <div className="relative size-9 rounded-xl shadow-lg shadow-primary/30 group-hover:scale-110 transition-transform">
+                <img
+                  src="/logo-mi.png"
+                  alt="Logo Maulana Ihsan"
+                  width={36}
+                  height={36}
+                  className="size-9 rounded-xl object-cover relative z-10"
+                />
                 <span className="absolute -inset-0.5 rounded-xl bg-primary/30 blur-md -z-10" />
               </div>
               <div className="flex flex-col leading-none">
