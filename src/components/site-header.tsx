@@ -78,7 +78,7 @@ export function SiteHeader({ marketEnabled = true }: { marketEnabled?: boolean }
                 alt="Logo Maulana Ihsan"
                 width={36}
                 height={36}
-                className="size-9 object-contain drop-shadow-sm dark:drop-shadow-none group-hover:scale-110 transition-transform"
+                className="size-9 object-contain invert dark:invert-0 group-hover:scale-110 transition-transform"
               />
               <div className="flex flex-col leading-none">
                 <span className="font-bold text-sm tracking-tight">Maulana Ihsan</span>

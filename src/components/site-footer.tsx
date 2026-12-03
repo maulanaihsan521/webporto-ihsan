@@ -87,7 +87,7 @@ export async function SiteFooter() {
                   alt="Logo Maulana Ihsan"
                   width={40}
                   height={40}
-                  className="size-10 object-contain drop-shadow-sm dark:drop-shadow-none shrink-0"
+                  className="size-10 object-contain invert dark:invert-0 shrink-0"
                 />
                 <div className="flex flex-col leading-none">
                   <span className="font-bold text-base">{s.owner_name || "Maulana Ihsan Rohim"}</span>
