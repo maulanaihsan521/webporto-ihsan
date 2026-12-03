@@ -117,6 +117,11 @@ export default async function FinancialMarketPage() {
     db.post.findMany({
       where: { published: true, category: { slug: "financial-market" } },
       include: { tags: { select: { id: true, name: true, slug: true } } },
+      // PERF FIX (Review 2026-12-03): konten artikel penuh (artikel market
+      // bisa puluhan–ratusan KB per artikel) ikut ter-serialize ke RSC payload
+      // hanya untuk kartu judul/excerpt. Omit content — fallback excerpt di
+      // ArticleCard sudah di-guard.
+      omit: { content: true },
       orderBy: { publishedAt: "desc" },
       // PERF (Task 12): etalase market cukup artikel terbaru
       take: 30,
@@ -764,7 +769,9 @@ type ArticleCardProps = {
     title: string;
     slug: string;
     excerpt: string | null;
-    content: string;
+    // PERF: content di-omit dari query (payload RSC) — opsional, hanya
+    // dipakai sebagai fallback excerpt.
+    content?: string | null;
     coverImage: string | null;
     featured: boolean;
     viewCount: number;
@@ -777,7 +784,7 @@ type ArticleCardProps = {
 // Financial Market); kartu menuju /blog/[slug] (bukan /financial-market).
 function ArticleCard({ article }: ArticleCardProps) {
   const plainExcerpt =
-    article.excerpt ?? truncate(stripHtml(article.content), 200);
+    article.excerpt ?? truncate(stripHtml(article.content ?? ""), 200);
   // Tag pertama = tipe (Analisis/Teknikal/...), tag lain = instrumen
   const typeTag = article.tags.find((t) => ARTICLE_TYPE_BADGE[t.name]);
   const instrument = article.tags.find((t) => t !== typeTag)?.name ?? null;

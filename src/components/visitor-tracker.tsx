@@ -20,6 +20,9 @@ export function VisitorTracker() {
         referrer: document.referrer || null,
         sessionId,
       }),
+      // keepalive: request analytics tetap terkirim walau user langsung
+      // tutup pindah halaman/tab (sebelumnya tracking hilang saat unload).
+      keepalive: true,
     }).catch(() => {});
   }, [pathname]);
 

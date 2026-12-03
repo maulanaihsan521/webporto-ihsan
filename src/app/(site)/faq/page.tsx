@@ -1,10 +1,9 @@
 import Link from "next/link";
-import { headers } from "next/headers";
+import { getBaseUrl } from "@/lib/server-site-config";
 import { HelpCircle,
   ArrowRight } from "lucide-react";
 import { db } from "@/lib/db";
 import { SITE_URL } from "@/lib/site-config";
-import { siteOriginFromHeaders } from "@/lib/server-site-config";
 import { Button } from "@/components/ui/button";
 import { SectionReveal } from "@/components/motion-primitives";
 import { stripHtml, safeJsonLd } from "@/lib/utils";
@@ -42,8 +41,9 @@ export const metadata = {
 
 // URL halaman — SELALU domain produksi (Task 14); host request hanya dipakai
 // saat dev lokal. Anti host-spoofing: host apa pun tak masuk URL publik.
-function buildFaqUrl(currentHeaders: Headers): string {
-  return `${siteOriginFromHeaders(currentHeaders)}/faq`;
+// ISR FIX: getBaseUrl() prerender-safe (lihat about/page.tsx)
+function buildFaqUrl(origin: string): string {
+  return `${origin}/faq`;
 }
 
 export default async function FaqPage() {
@@ -66,8 +66,8 @@ export default async function FaqPage() {
 
   // JSON-LD FAQPage — peluang rich result (accordion) di hasil pencarian
   // Google. Jawaban dibersihkan dari tag HTML agar plain text.
-  const reqHeaders = await headers();
-  const faqUrl = buildFaqUrl(reqHeaders);
+  const baseUrl = await getBaseUrl();
+  const faqUrl = buildFaqUrl(baseUrl);
   const faqJsonLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",

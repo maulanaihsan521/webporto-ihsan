@@ -157,13 +157,16 @@ export default async function HomePage() {
               </div>
 
               {/* Foto profil di kanan (50% width) */}
+              {/* LCP FIX: next/image via OptimizedImage — auto resize/WebP + priority preload.
+                  Sebelumnya <img> mentah ke Supabase (original hingga ~2MB) tanpa sizes/priority. */}
               <div className="relative w-1/2 overflow-hidden">
                 {settings.owner_photo ? (
-                   
-                  <img
+                  <OptimizedImage
                     src={settings.owner_photo}
                     alt={settings.owner_name || "Profile"}
                     className="absolute inset-0 size-full object-cover"
+                    sizes="50vw"
+                    priority
                   />
                 ) : (
                   <div className="absolute inset-0 flex items-center justify-center">
@@ -252,11 +255,12 @@ export default async function HomePage() {
                   {/* ---- RIGHT: Profile photo with diagonal cut ---- */}
                   <div className="relative min-h-[22rem] sm:min-h-[26rem]">
                     {settings.owner_photo ? (
-                       
-                      <img
+                      <OptimizedImage
                         src={settings.owner_photo}
                         alt={settings.owner_name || "Profile"}
                         className="hero-photo-blend absolute inset-0 size-full object-cover"
+                        sizes="(min-width: 640px) 41vw"
+                        priority
                       />
                     ) : (
                       <div className="absolute inset-0 flex items-center justify-center">

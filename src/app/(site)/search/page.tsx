@@ -14,7 +14,6 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { SectionReveal } from "@/components/motion-primitives";
 import { formatDate, truncate, stripHtml, cn } from "@/lib/utils";
-import { SearchBox } from "./search-box";
 import { DEFAULT_OG_IMAGE_URL } from "@/lib/og-image";
 
 export const metadata = {

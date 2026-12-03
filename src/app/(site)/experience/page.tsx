@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { headers } from "next/headers";
+import { getBaseUrl } from "@/lib/server-site-config";
 import type { Metadata } from "next";
 import { ArrowRight,
   Briefcase,
@@ -13,7 +13,6 @@ import { ArrowRight,
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { SITE_URL } from "@/lib/site-config";
-import { siteOriginFromHeaders } from "@/lib/server-site-config";
 import type { Experience } from "@prisma/client";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -85,8 +84,9 @@ function calcYears(items: Experience[]): number {
 
 // URL halaman — SELALU domain produksi (Task 14); host request hanya dipakai
 // saat dev lokal. Anti host-spoofing: host apa pun tak masuk URL publik.
-function buildExperienceUrl(currentHeaders: Headers): string {
-  return `${siteOriginFromHeaders(currentHeaders)}/experience`;
+// ISR FIX: getBaseUrl() prerender-safe (lihat about/page.tsx)
+function buildExperienceUrl(origin: string): string {
+  return `${origin}/experience`;
 }
 
 export default async function ExperiencePage() {
@@ -105,8 +105,8 @@ export default async function ExperiencePage() {
   // JSON-LD ProfilePage + Person worksFor — structured data untuk rich
   // result Google (selaras dengan Service di services, CreativeWork di
   // portfolio, EducationalOccupationalCredential di certificates).
-  const reqHeaders = await headers();
-  const experienceUrl = buildExperienceUrl(reqHeaders);
+  const baseUrl = await getBaseUrl();
+  const experienceUrl = buildExperienceUrl(baseUrl);
   const experienceJsonLd = {
     "@context": "https://schema.org",
     "@type": "ProfilePage",

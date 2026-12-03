@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { headers } from "next/headers";
+import { getBaseUrl } from "@/lib/server-site-config";
 import type { Metadata } from "next";
 import { ArrowRight,
   Mail,
@@ -21,7 +21,6 @@ import { ArrowRight,
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { SITE_URL, SITE_CONFIG } from "@/lib/site-config";
-import { siteOriginFromHeaders } from "@/lib/server-site-config";
 import { filterValidSocials } from "@/lib/social-utils";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -88,8 +87,11 @@ const typeStyles: Record<string, string> = {
 
 // URL halaman — SELALU domain produksi (Task 14); host request hanya dipakai
 // saat dev lokal. Anti host-spoofing: host apa pun tak masuk URL publik.
-function buildAboutUrl(currentHeaders: Headers): string {
-  return `${siteOriginFromHeaders(currentHeaders)}/about`;
+// ISR FIX: tak lagi panggil headers() langsung (itu membuat halaman dynamic
+// per request). getBaseUrl() prerender-safe — build time → domain produksi,
+// runtime → localhost di dev.
+function buildAboutUrl(origin: string): string {
+  return `${origin}/about`;
 }
 
 // (Task 15) Filter URL sosial → shared helper di @/lib/social-utils
@@ -127,8 +129,8 @@ export default async function AboutPage() {
   const ownerPhoto = settings.owner_photo || "";
 
   // ===== JSON-LD ProfilePage + Person — entity SEO (selalu dengan About page) =====
-  const reqHeaders = await headers();
-  const aboutUrl = buildAboutUrl(reqHeaders);
+  const baseUrl = await getBaseUrl();
+  const aboutUrl = buildAboutUrl(baseUrl);
   const socials = filterValidSocials({
     github: settings.social_github || "",
     linkedin: settings.social_linkedin || "",

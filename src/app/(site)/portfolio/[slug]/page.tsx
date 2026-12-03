@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { headers } from "next/headers";
 import { cache } from "react";
 import type { Metadata } from "next";
 import { ArrowRight,
@@ -24,11 +23,12 @@ import { ArrowRight,
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { SITE_URL } from "@/lib/site-config";
-import { siteOriginFromHeaders } from "@/lib/server-site-config";
+import { getBaseUrl } from "@/lib/server-site-config";
 import { ogImageFor, absoluteOgImage, OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT } from "@/lib/og-image";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { SectionReveal } from "@/components/motion-primitives";
+import { ViewCounter } from "@/components/view-counter";
 import { ShareButtons } from "@/components/share-buttons";
 import { PdfViewer } from "@/components/pdf-viewer";
 import { RelatedProjectsCarousel } from "@/components/related-projects-carousel";
@@ -52,8 +52,9 @@ const getPortfolio = cache(async (slug: string) =>
 
 // URL kanonik/share — SELALU domain produksi (Task 14); host request hanya
 // dipakai saat dev lokal. Anti host-spoofing: host apa pun tak masuk URL publik.
-function buildUrl(headers: Headers, slug: string): string {
-  return `${siteOriginFromHeaders(headers)}/portfolio/${slug}`;
+// ISR FIX: getBaseUrl() prerender-safe (lihat about/page.tsx)
+function buildUrl(origin: string, slug: string): string {
+  return `${origin}/portfolio/${slug}`;
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
@@ -110,22 +111,21 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 export default async function PortfolioDetailPage({ params }: Params) {
   const { slug } = await params;
 
-  // Batch 1 (paralel): settings + portfolio + headers.
+  // Batch 1 (paralel): settings + portfolio.
   // Portfolio di-cache per request — dipakai bersama generateMetadata.
-  const [settings, portfolio, reqHeaders] = await Promise.all([
+  // headers() dihapus dari batch (ISR: membuat halaman dynamic per request) —
+  // getBaseUrl() yang kini prerender-safe dipakai langsung di bawah.
+  const [settings, portfolio] = await Promise.all([
     getSettings(),
     getPortfolio(slug),
-    headers(),
   ]);
 
   if (!portfolio || portfolio.status !== "PUBLISHED") {
     notFound();
   }
 
-  // increment view count (fire and forget)
-  db.portfolio
-    .update({ where: { id: portfolio.id }, data: { viewCount: { increment: 1 } } })
-    .catch(() => {});
+  // VIEW COUNT (ISR FIX): increment dipindah ke client-side <ViewCounter>
+  // (POST /api/views) — RSC cached oleh ISR tidak mengeksekusi DB write.
 
   // Batch 2 (paralel): related + prev/next — bergantung pada data portfolio,
   // tapi saling tidak bergantung sehingga dijalankan sekaligus.
@@ -156,7 +156,7 @@ export default async function PortfolioDetailPage({ params }: Params) {
     }),
   ]);
 
-  const shareUrl = buildUrl(reqHeaders, portfolio.slug);
+  const shareUrl = buildUrl(await getBaseUrl(), portfolio.slug);
 
   const technologies = (portfolio.technologies ?? "")
     .split(",")
@@ -203,6 +203,8 @@ export default async function PortfolioDetailPage({ params }: Params) {
 
   return (
     <article className="relative">
+      {/* ISR FIX: hitung view dari client (halaman kini ISR-cached) */}
+      <ViewCounter slug={portfolio.slug} type="portfolio" />
       {/* Structured data: CreativeWork (rich result Google) */}
       <script
         type="application/ld+json"

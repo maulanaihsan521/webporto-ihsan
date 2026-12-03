@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { headers } from "next/headers";
+import { getBaseUrl } from "@/lib/server-site-config";
 import type { Metadata } from "next";
 import { ArrowRight,
   GraduationCap,
@@ -10,7 +10,6 @@ import { ArrowRight,
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { SITE_URL } from "@/lib/site-config";
-import { siteOriginFromHeaders } from "@/lib/server-site-config";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { SectionReveal, Counter } from "@/components/motion-primitives";
@@ -48,8 +47,9 @@ export const metadata: Metadata = {
 
 // URL halaman — SELALU domain produksi (Task 14); host request hanya dipakai
 // saat dev lokal. Anti host-spoofing: host apa pun tak masuk URL publik.
-function buildEducationUrl(currentHeaders: Headers): string {
-  return `${siteOriginFromHeaders(currentHeaders)}/education`;
+// ISR FIX: getBaseUrl() prerender-safe (lihat about/page.tsx)
+function buildEducationUrl(origin: string): string {
+  return `${origin}/education`;
 }
 
 function parseGpa(grade: string | null): number | null {
@@ -75,8 +75,8 @@ export default async function EducationPage() {
 
   // JSON-LD ProfilePage + Person alumniOf — structured data untuk rich
   // result Google (selaras dengan worksFor di /experience).
-  const reqHeaders = await headers();
-  const educationUrl = buildEducationUrl(reqHeaders);
+  const baseUrl = await getBaseUrl();
+  const educationUrl = buildEducationUrl(baseUrl);
   const educationJsonLd = {
     "@context": "https://schema.org",
     "@type": "ProfilePage",

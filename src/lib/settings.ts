@@ -13,12 +13,28 @@ const TTL = 5_000; // 5 seconds — short enough that changes appear quickly
 export async function getSettings(): Promise<Settings> {
   const now = Date.now();
   if (cache && now - cacheTime < TTL) return cache;
-  const rows = await db.setting.findMany();
-  const map: Settings = {};
-  for (const r of rows) map[r.key] = r.value;
-  cache = map;
-  cacheTime = now;
-  return map;
+  try {
+    const rows = await db.setting.findMany();
+    const map: Settings = {};
+    for (const r of rows) map[r.key] = r.value;
+    cache = map;
+    cacheTime = now;
+    return map;
+  } catch {
+    // ISR/PERF FIX: Jangan crash saat DB tidak terjangkau (mis. build-time
+    // prerender tanpa DB, atau DB Supabase sempat down). Pakai cache lama
+    // bila ada; kalau tidak, fallback konfigurasi statis supaya halaman
+    // tetap bisa di-prerender/render — revalidatePublicPages() akan
+    // menyegarkan konten begitu DB kembali hidup.
+    if (cache) return cache;
+    return {
+      owner_name: "Maulana Ihsan Rohim",
+      site_tagline:
+        "Helping businesses grow through digital marketing, creative content, technology, and financial market insights.",
+      // market_section undefined → isMarketEnabled() default ON (perilaku sama
+      // seperti settings kosong dari DB).
+    };
+  }
 }
 
 export async function getSetting(key: string, fallback = ""): Promise<string> {

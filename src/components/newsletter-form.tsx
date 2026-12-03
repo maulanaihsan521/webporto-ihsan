@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Mail, Loader2, CheckCircle2 } from "lucide-react";
+import { Mail, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
@@ -10,11 +10,16 @@ export function NewsletterForm() {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
+  // UX/A11Y FIX (2026-12-03): error kini tampil INLINE dengan role="alert"
+  // (sebelumnya hanya toast — user screen reader & yang tidak melihat toast
+  // tidak tahu kenapa gagal). aria-invalid menandai input bermasalah.
+  const [error, setError] = useState<string | null>(null);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email) return;
     setLoading(true);
+    setError(null);
     try {
       const res = await fetch("/api/newsletter", {
         method: "POST",
@@ -27,10 +32,14 @@ export function NewsletterForm() {
         toast.success("Berhasil berlangganan!");
         setEmail("");
       } else {
-        toast.error(data.error || "Gagal berlangganan");
+        const msg = data.error || "Gagal berlangganan";
+        setError(msg);
+        toast.error(msg);
       }
     } catch {
-      toast.error("Terjadi kesalahan");
+      const msg = "Terjadi kesalahan. Coba lagi nanti.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -38,7 +47,7 @@ export function NewsletterForm() {
 
   if (done) {
     return (
-      <div className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-sm font-medium">
+      <div className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-sm font-medium" role="status">
         <CheckCircle2 className="size-4" />
         Terima kasih! Cek email Anda untuk konfirmasi.
       </div>
@@ -46,18 +55,31 @@ export function NewsletterForm() {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
-      <Input
-        type="email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        placeholder="email@anda.com"
-        required
-        className="rounded-xl h-12 flex-1"
-      />
-      <Button type="submit" disabled={loading} className="rounded-xl h-12 px-6 shadow-lg shadow-primary/30">
-        {loading ? <Loader2 className="size-4 animate-spin" /> : <><Mail className="size-4" /> Langganan</>}
-      </Button>
+    <form onSubmit={submit} className="flex flex-col gap-2 max-w-md mx-auto">
+      <div className="flex flex-col sm:flex-row gap-3">
+        <Input
+          type="email"
+          value={email}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            if (error) setError(null);
+          }}
+          placeholder="email@anda.com"
+          required
+          aria-invalid={!!error}
+          aria-describedby={error ? "newsletter-error" : undefined}
+          className="rounded-xl h-12 flex-1"
+        />
+        <Button type="submit" disabled={loading} className="rounded-xl h-12 px-6 shadow-lg shadow-primary/30">
+          {loading ? <Loader2 className="size-4 animate-spin" /> : <><Mail className="size-4" /> Langganan</>}
+        </Button>
+      </div>
+      {error && (
+        <p id="newsletter-error" role="alert" className="flex items-center gap-1 text-[11px] text-rose-500">
+          <AlertCircle className="size-3" />
+          {error}
+        </p>
+      )}
     </form>
   );
 }

@@ -1,6 +1,11 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect } from "react";
+
+// useLayoutEffect tidak berjalan di server (SSR) — React akan warning di
+// console. Gunakan isomorf: layout effect hanya di client.
+const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 export function SectionReveal({
   children,
@@ -12,11 +17,30 @@ export function SectionReveal({
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  // A11Y/SEO FIX (2026-12-03): sebelumnya opacity:0 di-render langsung dari
+  // SSR — tanpa JavaScript seluruh konten section TIDAK TERLIHAT (crawler
+  // tanpa JS & user dengan JS gagal hanya melihat halaman kosong).
+  //
+  // Sekarang: SSR selalu merender konten TERLIHAT (hidden=false default).
+  // Setelah hydrate (pre-paint), elemen di bawah viewport disembunyikan lalu
+  // dianimasikan masuk saat discroll — animasi tetap sama untuk user normal.
+  // prefers-reduced-motion: tanpa animasi, konten langsung tampil.
+  const [hidden, setHidden] = useState(false);
   const [visible, setVisible] = useState(false);
 
-  useEffect(() => {
+  useIsoLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return; // tidak pernah disembunyikan — langsung tampil statis
+    }
+
+    const rect = el.getBoundingClientRect();
+    const inView =
+      rect.top < window.innerHeight + 100 && rect.bottom > -100;
+    if (!inView) setHidden(true);
+
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -30,13 +54,15 @@ export function SectionReveal({
     return () => observer.disconnect();
   }, []);
 
+  const concealed = hidden && !visible;
+
   return (
     <div
       ref={ref}
       className={className}
       style={{
-        opacity: visible ? 1 : 0,
-        transform: visible ? "translateY(0)" : "translateY(20px)",
+        opacity: concealed ? 0 : 1,
+        transform: concealed ? "translateY(20px)" : "translateY(0)",
         transition: `opacity 0.5s ease-out ${delay}s, transform 0.5s ease-out ${delay}s`,
       }}
     >
@@ -61,63 +87,5 @@ export function Counter({
     <span className={className}>
       {prefix}{to.toLocaleString("id-ID")}{suffix}
     </span>
-  );
-}
-
-export function TypingAnimation({
-  words,
-  className,
-}: {
-  words: string[];
-  className?: string;
-  typingSpeed?: number;
-  deleteSpeed?: number;
-  pause?: number;
-}) {
-  const [text, setText] = useState("");
-  const [wordIndex, setWordIndex] = useState(0);
-  const [isDeleting, setIsDeleting] = useState(false);
-
-  useEffect(() => {
-    const word = words[wordIndex % words.length];
-    const timeout = setTimeout(
-      () => {
-        if (!isDeleting) {
-          setText(word.substring(0, text.length + 1));
-          if (text === word) {
-            setTimeout(() => setIsDeleting(true), 1500);
-          }
-        } else {
-          setText(word.substring(0, text.length - 1));
-          if (text === "") {
-            setIsDeleting(false);
-            setWordIndex((prev) => prev + 1);
-          }
-        }
-      },
-      isDeleting ? 50 : 100
-    );
-    return () => clearTimeout(timeout);
-  }, [text, isDeleting, wordIndex, words]);
-
-  return (
-    <span className={className}>
-      {text}
-      <span className="typing-cursor" />
-    </span>
-  );
-}
-
-export function Magnetic({
-  children,
-  className,
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <div className={className}>
-      {children}
-    </div>
   );
 }

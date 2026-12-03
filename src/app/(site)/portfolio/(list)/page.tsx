@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { headers } from "next/headers";
+import { getBaseUrl } from "@/lib/server-site-config";
 import { ArrowRight, Briefcase } from "lucide-react";
 import { db } from "@/lib/db";
 import { SITE_URL } from "@/lib/site-config";
-import { siteOriginFromHeaders } from "@/lib/server-site-config";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { SectionReveal } from "@/components/motion-primitives";
@@ -46,8 +45,9 @@ export const metadata = {
 
 // URL halaman — SELALU domain produksi (Task 14); host request hanya dipakai
 // saat dev lokal. Anti host-spoofing: host apa pun tak masuk URL publik.
-function buildPortfolioUrl(currentHeaders: Headers): string {
-  return `${siteOriginFromHeaders(currentHeaders)}/portfolio`;
+// ISR FIX: getBaseUrl() prerender-safe (lihat about/page.tsx)
+function buildPortfolioUrl(origin: string): string {
+  return `${origin}/portfolio`;
 }
 
 export default async function PortfolioPage() {
@@ -116,8 +116,8 @@ export default async function PortfolioPage() {
 
   // JSON-LD CollectionPage + ItemList CreativeWork — structured data
   // untuk daftar karya (selaras dengan detail yang sudah punya CreativeWork).
-  const reqHeaders = await headers();
-  const portfolioUrl = buildPortfolioUrl(reqHeaders);
+  const baseUrl = await getBaseUrl();
+  const portfolioUrl = buildPortfolioUrl(baseUrl);
   const portfolioJsonLd = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",

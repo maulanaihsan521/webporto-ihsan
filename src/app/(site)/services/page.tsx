@@ -1,10 +1,9 @@
 import Link from "next/link";
-import { headers } from "next/headers";
+import { getBaseUrl } from "@/lib/server-site-config";
 import { ArrowRight, Star, Briefcase } from "lucide-react";
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { SITE_URL } from "@/lib/site-config";
-import { siteOriginFromHeaders } from "@/lib/server-site-config";
 import { ServiceCard, ServiceCtaCard } from "@/components/service-card";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -76,8 +75,9 @@ const processSteps = [
 
 // URL halaman — SELALU domain produksi (Task 14); host request hanya dipakai
 // saat dev lokal. Anti host-spoofing: host apa pun tak masuk URL publik.
-function buildServicesUrl(currentHeaders: Headers): string {
-  return `${siteOriginFromHeaders(currentHeaders)}/services`;
+// ISR FIX: getBaseUrl() prerender-safe (lihat about/page.tsx)
+function buildServicesUrl(origin: string): string {
+  return `${origin}/services`;
 }
 
 export default async function ServicesPage() {
@@ -90,8 +90,8 @@ export default async function ServicesPage() {
   // JSON-LD ItemList + Service — structured data untuk rich result Google.
   // Halaman komersial utama: membantu Google memahami daftar layanan &
   // penyedianya (selaras dengan CreativeWork di portfolio, Article di market).
-  const reqHeaders = await headers();
-  const servicesUrl = buildServicesUrl(reqHeaders);
+  const baseUrl = await getBaseUrl();
+  const servicesUrl = buildServicesUrl(baseUrl);
   const servicesJsonLd = {
     "@context": "https://schema.org",
     "@type": "ItemList",

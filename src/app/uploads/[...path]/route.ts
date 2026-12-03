@@ -36,6 +36,7 @@ export async function GET(
           "Content-Type": contentType,
           "Cache-Control": "public, max-age=86400",
           "Content-Length": buffer.length.toString(),
+          ...svgSecurityHeaders(ext),
         },
       });
     } catch {}
@@ -53,6 +54,7 @@ export async function GET(
           "Content-Type": contentType,
           "Cache-Control": "public, max-age=31536000, immutable",
           "Content-Length": buffer.length.toString(),
+          ...svgSecurityHeaders(ext),
         },
       });
     } catch {}
@@ -81,4 +83,24 @@ function getContentType(ext: string): string {
     ".rar": "application/vnd.rar",
   };
   return types[ext] || "application/octet-stream";
+}
+
+/**
+ * SECURITY FIX 2026-12-03 (VULN SVG): SVG bisa berisi <script> yang dieksekusi
+ * saat file dibuka langsung via navigasi browser (bukan via <img>). CSP situs
+ * mengizinkan 'self' + 'unsafe-inline' sehingga SVG upload berbahaya bisa
+ * jadi vektor stored XSS.
+ *
+ * Mitigasi (tetap TIDAK merusak <img src="..."):
+ * - Content-Disposition: attachment → navigasi langsung memicu unduh,
+ *   bukan render dokumen SVG aktif.
+ * - CSP sandbox (tanpa allow-scripts) → bila tetap dirender, script tidak jalan.
+ */
+function svgSecurityHeaders(ext: string): Record<string, string> {
+  if (ext !== ".svg") return {};
+  return {
+    "Content-Disposition": "attachment",
+    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+    "X-Content-Type-Options": "nosniff",
+  };
 }

@@ -64,16 +64,16 @@ export async function SiteFooter() {
     { icon: Facebook, href: s.social_facebook, label: "Facebook" },
     { icon: Youtube, href: s.social_youtube, label: "YouTube" },
     { icon: MessageCircle, href: s.social_whatsapp, label: "WhatsApp" },
-    { icon: Mail, href: `mailto:${s.owner_email || "hello@portofolioihsan.space-z.ai"}`, label: "Email" },
+    // UX: email fallback domain sandbox dihapus — ikon Email hanya tampil
+    // kalau owner_email benar-benar terisi (tidak ada lagi link mailto palsu).
+    ...(s.owner_email
+      ? [{ icon: Mail, href: `mailto:${s.owner_email}`, label: "Email" }]
+      : []),
   ]
     // Filter out social links yang URL-nya invalid (mis. "https://facebook.com/"
     // tanpa username, atau "https://youtube.com/@" tanpa channel).
     // Mencegah render link palsu yang akan rusak di-klik user + tidak valid untuk SEO.
-    .filter((social) => {
-      // mailto: links selalu valid (Email)
-      if (social.href?.startsWith("mailto:")) return true;
-      return isValidSocialUrl(social.href);
-    });
+    .filter((social) => isValidSocialUrl(social.href));
 
   return (
     <footer className="relative mt-24 border-t bg-card/40">
@@ -82,8 +82,9 @@ export async function SiteFooter() {
           <div className="grid gap-12 lg:grid-cols-[1.4fr_repeat(4,1fr)]">
             <div className="space-y-4">
               <Link href="/" className="flex items-center gap-2 w-fit">
+                {/* PERF: WebP 128px (3.5KB) — sebelumnya PNG 1024px (300KB) tampil di 40px */}
                 <img
-                  src="/logo-infinity.png"
+                  src="/logo-infinity.webp"
                   alt="Logo Maulana Ihsan"
                   width={40}
                   height={40}

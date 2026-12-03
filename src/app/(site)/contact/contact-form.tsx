@@ -177,7 +177,7 @@ export function ContactForm() {
                 {...register("name")}
               />
               {errors.name && (
-                <p className="flex items-center gap-1 text-[11px] text-rose-500">
+                <p role="alert" className="flex items-center gap-1 text-[11px] text-rose-500">
                   <AlertCircle className="size-3" />
                   {errors.name.message}
                 </p>
@@ -204,7 +204,7 @@ export function ContactForm() {
                 {...register("email")}
               />
               {errors.email && (
-                <p className="flex items-center gap-1 text-[11px] text-rose-500">
+                <p role="alert" className="flex items-center gap-1 text-[11px] text-rose-500">
                   <AlertCircle className="size-3" />
                   {errors.email.message}
                 </p>
@@ -233,7 +233,7 @@ export function ContactForm() {
                 {...register("phone")}
               />
               {errors.phone && (
-                <p className="flex items-center gap-1 text-[11px] text-rose-500">
+                <p role="alert" className="flex items-center gap-1 text-[11px] text-rose-500">
                   <AlertCircle className="size-3" />
                   {errors.phone.message}
                 </p>
@@ -259,7 +259,7 @@ export function ContactForm() {
                 {...register("subject")}
               />
               {errors.subject && (
-                <p className="flex items-center gap-1 text-[11px] text-rose-500">
+                <p role="alert" className="flex items-center gap-1 text-[11px] text-rose-500">
                   <AlertCircle className="size-3" />
                   {errors.subject.message}
                 </p>
@@ -287,7 +287,7 @@ export function ContactForm() {
             />
             <div className="flex items-center justify-between text-[11px]">
               {errors.message ? (
-                <p className="flex items-center gap-1 text-rose-500">
+                <p role="alert" className="flex items-center gap-1 text-rose-500">
                   <AlertCircle className="size-3" />
                   {errors.message.message}
                 </p>

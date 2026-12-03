@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { headers } from "next/headers";
 import { cache } from "react";
 import type { Metadata } from "next";
 import { ArrowRight,
@@ -19,7 +18,7 @@ import { ArrowRight,
   FileText } from "lucide-react";
 import { db } from "@/lib/db";
 import { SITE_URL } from "@/lib/site-config";
-import { siteOriginFromHeaders } from "@/lib/server-site-config";
+import { getBaseUrl } from "@/lib/server-site-config";
 import { ogImageFor, OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT } from "@/lib/og-image";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -40,8 +39,9 @@ const getCertificate = cache(async (slug: string) =>
 
 // URL kanonik/share — SELALU domain produksi (Task 14); host request hanya
 // dipakai saat dev lokal. Anti host-spoofing: host apa pun tak masuk URL publik.
-function buildUrl(headers: Headers, slug: string): string {
-  return `${siteOriginFromHeaders(headers)}/certificates/${slug}`;
+// ISR FIX: getBaseUrl() prerender-safe (lihat about/page.tsx)
+function buildUrl(origin: string, slug: string): string {
+  return `${origin}/certificates/${slug}`;
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
@@ -103,8 +103,10 @@ export default async function CertificateDetailPage({ params }: Params) {
   if (!certificate) notFound();
 
   // Semua query paralel dalam 1 batch: related kategori sama + kandidat
-  // backfill terbaru + headers (sebelumnya berurutan → roundtrip ganda).
-  const [related, latestOthers, reqHeaders] = await Promise.all([
+  // backfill terbaru (sebelumnya berurutan → roundtrip ganda). headers()
+  // dihapus dari batch — getBaseUrl() yang kini prerender-safe dipakai
+  // langsung di bawah (ISR: headers() membuat halaman dynamic per request).
+  const [related, latestOthers] = await Promise.all([
     certificate.categoryId != null
       ? db.certificate.findMany({
           where: {
@@ -122,7 +124,6 @@ export default async function CertificateDetailPage({ params }: Params) {
       orderBy: { issueDate: "desc" },
       take: 3,
     }),
-    headers(),
   ]);
 
   // Related final: kategori sama dulu, kekurangan diisi terbaru lain
@@ -133,7 +134,7 @@ export default async function CertificateDetailPage({ params }: Params) {
     ...latestOthers.filter((r) => !seenIds.has(r.id)),
   ].slice(0, 3);
 
-  const shareUrl = buildUrl(reqHeaders, certificate.slug);
+  const shareUrl = buildUrl(await getBaseUrl(), certificate.slug);
 
   const isExpired =
     certificate.expiryDate &&

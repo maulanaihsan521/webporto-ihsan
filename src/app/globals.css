@@ -4,6 +4,12 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  /* UX FIX 2026-12-03: breakpoint `xs` dipakai di site-header (tagline
+     "Digital Marketing · Finance" pakai hidden xs:inline) tapi variant xs
+     tidak ada di Tailwind v4 default → tagline PERMANEN tersembunyi di semua
+     viewport. Definisi: 480px. */
+  --breakpoint-xs: 30rem;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
@@ -911,3 +917,17 @@ body {
 
 /* Gelombang STATIS (permintaan user) — tanpa animasi agar ringan;
    layer 200% lebar hanya untuk pola periodik, kanan terpotong overflow:hidden. */
+
+/* ===== A11Y (Review 2026-12-03): hormati prefers-reduced-motion =====
+   User yang mengaktifkan "reduce motion" di OS/browser tidak boleh
+   melihat animasi berkepanjangan (reveal, gradient, float, ping). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

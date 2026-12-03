@@ -1,71 +1,33 @@
 /**
- * Server-only site config — async helpers untuk URL resolution.
+ * Server-only site config — URL resolution untuk semua URL publik
+ * (canonical, og:url, JSON-LD, sitemap.xml, robots.txt, rss.xml).
  *
- * File ini TIDAK BOLEH di-import di Client Component karena pakai `next/headers`
- * yang server-only. Untuk client-side, pakai `SITE_URL` constant dari
- * `@/lib/site-config`.
+ * FIX ISR (2026-12-03): getBaseUrl() TIDAK LAGI memanggil `headers()` dari
+ * next/headers. Sebelumnya fungsi ini membaca host request (dengan try/catch
+ * fallback) — di Next.js 16 akses `headers()` (meski di-catch) tetap
+ * menandai route sebagai DYNAMIC, sehingga semua halaman publik di-SSR
+ * penuh per request (TTFB ~1.5s+) meski `force-dynamic` sudah dihapus.
  *
- * FIX (2026-09-19, Task 14): URL publik situs (canonical, og:url, JSON-LD,
- * sitemap.xml, robots.txt, rss.xml) SELALU memakai domain produksi
- * https://portofoliomaulanaihsan.my.id — BUKAN domain dari incoming request.
+ * URL publik kini DETERMINISTIK = domain produksi (SITE_URL):
+ * - Selaras desain anti host-spoofing yang sudah ada sejak Task 14:
+ *   "URL publik situs SELALU memakai domain produksi — BUKAN domain dari
+ *   incoming request". Host palsu mustahil masuk canonical/og:url/JSON-LD.
+ * - Build time dan runtime menghasilkan URL identik → halaman bisa
+ *   di-prerender & ISR-cache (revalidate 300s) dengan aman.
+ * - Perbedaan dev: og:image preview di localhost kini menunjuk domain
+ *   produksi — tidak berdampak SEO (canonical memang domain produksi).
  *
- * WHY (kasus nyata yang baru terjadi): env var NEXT_PUBLIC_SITE_URL di Vercel
- * masih berisi domain LAMA (portofoliomaulanaihsan.vercel.app). Versi lama
- * code menurunkan allowlist host dari env build-time itu, sehingga domain
- * utama .my.id TIDAK PERNAH dikenali sebagai host yang sah → getBaseUrl()
- * selalu jatuh ke fallback env basi → seluruh canonical/og/JSON-LD/sitemap/
- * robots/RSS menunjuk domain lama vercel.app. Google mengindeks domain lama,
- * sitelinks & site-name di SERP jadi kacau.
- *
- * Desain baru (deterministik + anti host-spoofing):
- * - Dev lokal (localhost / 127.0.0.1) → http://<host> — agar og-image dan
- *   preview meta di dev tetap self-consistent.
- * - Selain itu (produksi .my.id, www, preview *.vercel.app, gateway sandbox)
- *   → SELALU https://portofoliomaulanaihsan.my.id.
- * Akibatnya Host/x-forwarded-host palsu dari attacker tidak akan pernah
- * masuk ke URL publik apa pun (SEO poisoning jadi mustahil lewat jalur ini).
+ * File ini TIDAK BOLEH di-import di Client Component (mengimpor konstanta
+ * dari site-config yang sama). Untuk client-side, pakai `SITE_URL` constant
+ * dari `@/lib/site-config`.
  */
-import { headers } from "next/headers";
 import { SITE_URL } from "@/lib/site-config";
-
-function isDevHost(host: string): boolean {
-  const h = host.toLowerCase();
-  return h.startsWith("localhost") || h.startsWith("127.0.0.1");
-}
-
-/**
- * Ambil host request yang bersih: x-forwarded-host duluan (reverse proxy /
- * Vercel), lalu host. x-forwarded-host bisa berisi daftar comma-separated —
- * ambil entry pertama saja.
- */
-function requestHost(h: Headers): string {
-  const raw = (h.get("x-forwarded-host") || h.get("host") || "").split(",")[0].trim();
-  return raw.toLowerCase();
-}
 
 /**
  * Origin URL untuk SEMUA URL publik (canonical, og:url, JSON-LD, sitemap,
- * robots, RSS). Produksi SELALU domain utama; hanya dev lokal yang memakai
- * host request. Async karena membaca headers().
+ * robots, RSS) — selalu domain produksi. Async demi kompatibilitas dengan
+ * ~13 call site `await getBaseUrl()` tanpa perubahan massal.
  */
 export async function getBaseUrl(): Promise<string> {
-  try {
-    const h = await headers();
-    const host = requestHost(h);
-    if (host && isDevHost(host)) return `http://${host}`;
-  } catch {
-    // headers() tidak tersedia (build time / static generation) → produksi
-  }
-  return SITE_URL;
-}
-
-/**
- * Varian sync untuk helper page-level yang sudah memegang objek Headers
- * (buildUrl / buildXxxUrl di halaman detail & list).
- * Aturan sama dengan getBaseUrl(): dev → host lokal; selain itu → domain produksi.
- */
-export function siteOriginFromHeaders(h: Headers): string {
-  const host = requestHost(h);
-  if (host && isDevHost(host)) return `http://${host}`;
   return SITE_URL;
 }

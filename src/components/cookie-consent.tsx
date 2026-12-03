@@ -41,6 +41,8 @@ export function CookieConsent() {
           // hanya kartu consent yang menangkap klik, supaya area transparent
           // / saat animasi keluar tidak memblokir interaksi halaman.
           className="pointer-events-none fixed bottom-20 lg:bottom-4 inset-x-4 z-50 mx-auto max-w-3xl"
+          role="region"
+          aria-label="Persetujuan cookie"
         >
           <div className="pointer-events-auto glass-strong rounded-2xl p-4 sm:p-5 shadow-2xl flex flex-col sm:flex-row items-start sm:items-center gap-4">
             <div className="size-10 rounded-xl bg-primary/15 flex items-center justify-center shrink-0">
@@ -62,8 +64,10 @@ export function CookieConsent() {
             </div>
             <button
               onClick={decline}
-              className="absolute top-2 right-2 text-muted-foreground hover:text-foreground sm:hidden"
-              aria-label="Close"
+              // A11Y: ikon 16px terlalu kecil utk sentuhan — hit area diperluas
+              // ke 44px via pseudo-element tanpa menggeser posisi visual.
+              className="absolute top-2 right-2 text-muted-foreground hover:text-foreground sm:hidden relative after:absolute after:-inset-3.5 after:content-['']"
+              aria-label="Tutup banner cookie"
             >
               <X className="size-4" />
             </button>

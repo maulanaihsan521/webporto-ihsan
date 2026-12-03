@@ -44,7 +44,11 @@ export function SiteHeader({ marketEnabled = true }: { marketEnabled?: boolean }
   // ditutup dgn Escape, dan otomatis tertutup saat pindah halaman.
   const [moreOpen, setMoreOpen] = useState(false);
   useEffect(() => setMoreOpen(false), [pathname]);
-  const { theme, setTheme } = useTheme();
+  // THEME FIX: pakai resolvedTheme (bukan theme). defaultTheme="system" →
+  // theme bisa bernilai "system" sehingga ikon & toggle logic SALAH
+  // (OS dark tapi ikon menunjukkan Moon, klik pertama tidak mengubah apa pun).
+  const { resolvedTheme, setTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => setMounted(true), []);
@@ -73,8 +77,9 @@ export function SiteHeader({ marketEnabled = true }: { marketEnabled?: boolean }
             )}
           >
             <Link href="/" className="flex items-center gap-2 group shrink-0">
+              {/* PERF: WebP 128px (3.5KB) — sebelumnya PNG 1024px (300KB) tampil di 36px */}
               <img
-                src="/logo-infinity.png"
+                src="/logo-infinity.webp"
                 alt="Logo Maulana Ihsan"
                 width={36}
                 height={36}
@@ -96,6 +101,7 @@ export function SiteHeader({ marketEnabled = true }: { marketEnabled?: boolean }
                   <Link
                     key={item.href}
                     href={item.href}
+                    aria-current={active ? "page" : undefined}
                     className={cn(
                       "relative px-3 py-2 text-sm font-medium rounded-lg transition-colors",
                       active
@@ -163,12 +169,15 @@ export function SiteHeader({ marketEnabled = true }: { marketEnabled?: boolean }
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-9 rounded-lg"
-                  onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-                  aria-label="Toggle theme"
+                  // A11Y: visual tetap size-9, hit area diperluas via after pseudo
+                  // (36px → 48px ≥ 44px WCAG 2.5.5) tanpa menggeser layout header.
+                  className="size-9 rounded-lg relative after:absolute after:-inset-1.5 after:content-['']"
+                  onClick={() => setTheme(isDark ? "light" : "dark")}
+                  aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+                  aria-pressed={isDark}
                 >
                   <AnimatePresence mode="wait" initial={false}>
-                    {theme === "dark" ? (
+                    {isDark ? (
                       <motion.span key="sun" initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: 90, opacity: 0 }}>
                         <Sun className="size-4" />
                       </motion.span>
@@ -186,7 +195,7 @@ export function SiteHeader({ marketEnabled = true }: { marketEnabled?: boolean }
 
               <Sheet open={open} onOpenChange={setOpen}>
                 <SheetTrigger asChild>
-                  <Button variant="ghost" size="icon" className="lg:hidden size-9 rounded-lg" aria-label="Menu" suppressHydrationWarning>
+                  <Button variant="ghost" size="icon" className="lg:hidden size-9 rounded-lg relative after:absolute after:-inset-1.5 after:content-['']" aria-label="Buka menu navigasi" suppressHydrationWarning>
                     <Menu className="size-5" />
                   </Button>
                 </SheetTrigger>
@@ -198,7 +207,7 @@ export function SiteHeader({ marketEnabled = true }: { marketEnabled?: boolean }
                   </SheetHeader>
                   <div className="flex items-center justify-between p-5 border-b">
                     <span className="font-bold">Menu</span>
-                    <Button variant="ghost" size="icon" className="size-8" onClick={() => setOpen(false)}>
+                    <Button variant="ghost" size="icon" className="size-8 relative after:absolute after:-inset-2 after:content-['']" onClick={() => setOpen(false)} aria-label="Tutup menu">
                       <X className="size-4" />
                     </Button>
                   </div>
@@ -213,6 +222,7 @@ export function SiteHeader({ marketEnabled = true }: { marketEnabled?: boolean }
                           key={item.href}
                           href={item.href}
                           onClick={() => setOpen(false)}
+                          aria-current={active ? "page" : undefined}
                           className={cn(
                             "px-4 py-3 rounded-xl text-sm font-medium transition-colors",
                             active

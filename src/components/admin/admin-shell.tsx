@@ -6,7 +6,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   LayoutDashboard, Briefcase, FileText, Image, Award, Clock, GraduationCap,
-  Code2, Settings, Star, HelpCircle, Mail, Users, FolderOpen, Search,
+  Code2, Settings, Star, HelpCircle, Mail, Users, FolderOpen, Search, Globe,
   TrendingUp, Activity, Database, ShieldCheck, LogOut, Menu, Bell,
   ChevronDown, ExternalLink, MailCheck, MessageSquare, Tag, FolderTree
 } from "lucide-react";
@@ -87,10 +87,8 @@ const NAV_GROUPS = [
   },
 ];
 
-// Add missing Globe import alias
-function Globe(props: any) {
-  return <Search {...props} />;
-}
+// CLEANUP 2026-12-03: alias Globe yang render ikon Search dihapus —
+// ikon Globe asli dari lucide-react kini di-import langsung.
 
 interface SidebarContentProps {
   pathname: string;
@@ -180,15 +178,16 @@ export function AdminShell({ children, user }: { children: React.ReactNode; user
   const [pendingComments, setPendingComments] = useState(0);
 
   useEffect(() => {
+    // BUG FIX 2026-12-03: GET /api/contact mengembalikan { data, pagination }
+    // (bukan array mentah) — `Array.isArray(data)` selalu false sehingga
+    // badge unread TIDAK PERnah ter-update. Terima kedua bentuk response.
     fetch("/api/contact").then((r) => r.json()).then((data) => {
-      if (Array.isArray(data)) {
-        setUnreadCount(data.filter((m: any) => !m.read).length);
-      }
+      const list = Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : [];
+      setUnreadCount(list.filter((m: { read?: boolean }) => !m.read).length);
     }).catch(() => {});
     fetch("/api/admin/comments?status=pending").then((r) => r.json()).then((data) => {
-      if (Array.isArray(data)) {
-        setPendingComments(data.length);
-      }
+      const list = Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : [];
+      setPendingComments(list.length);
     }).catch(() => {});
   }, [pathname]);
 

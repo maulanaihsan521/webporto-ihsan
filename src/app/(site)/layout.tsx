@@ -6,10 +6,20 @@ import { VisitorTracker } from "@/components/visitor-tracker";
 import { SiteAmbience } from "@/components/site-ambience";
 import { getSettings, isMarketEnabled } from "@/lib/settings";
 
-// Render halaman publik saat diakses (bukan saat build).
-// Ini mencegah build gagal karena query database ke Supabase saat build,
-// dan memastikan konten CMS selalu terbaru tanpa perlu re-deploy.
-export const dynamic = "force-dynamic";
+// ISR (PERF FIX 2026-12-03): HAPUS force-dynamic — sebelumnya SEMUA halaman
+// publik di-SSR penuh per request (TTFB ~1.5s+ karena roundtrip Prisma ke
+// Supabase pooler di setiap kunjungan; user komplain situs "berat").
+//
+// Sekarang halaman publik di-cache (ISR 5 menit) dan admin mutation sudah
+// memanggil revalidatePublicPages() (lihat src/lib/revalidate.ts) yang
+// ter-wire ke ~45 route admin — perubahan CMS tetap langsung tampil.
+//
+// Ketahanan build/prerender:
+// - getSettings() kini punya fallback try/catch (DB down → konfigurasi statis).
+// - Halaman yang memakai searchParams tetap dynamic per request (perilaku Next).
+// - Halaman detail/list tidak lagi memanggil headers() langsung — pakai
+//   getBaseUrl() yang prerender-safe (fallback ke domain produksi).
+export const revalidate = 300;
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const settings = await getSettings();

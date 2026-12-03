@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { headers } from "next/headers";
 import { cache } from "react";
 import type { Metadata } from "next";
 import { ArrowRight,
@@ -24,12 +23,13 @@ import { ArrowRight,
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { SITE_URL, SITE_CONFIG } from "@/lib/site-config";
-import { siteOriginFromHeaders } from "@/lib/server-site-config";
+import { getBaseUrl } from "@/lib/server-site-config";
 import { ogImageFor, absoluteOgImage, OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT } from "@/lib/og-image";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SectionReveal } from "@/components/motion-primitives";
+import { ViewCounter } from "@/components/view-counter";
 import { ReadingProgress } from "@/components/reading-progress";
 import { TableOfContents } from "@/components/table-of-contents";
 import { ShareButtons } from "@/components/share-buttons";
@@ -73,8 +73,10 @@ const getPost = cache(async (slug: string) =>
 
 // URL kanonik artikel — SELALU domain produksi (Task 14); host request hanya
 // dipakai saat dev lokal. Anti host-spoofing: host apa pun tak masuk URL publik.
-function buildUrl(headers: Headers, slug: string): string {
-  return `${siteOriginFromHeaders(headers)}/blog/${slug}`;
+// ISR FIX: getBaseUrl() prerender-safe (build time → domain produksi,
+// runtime dev → localhost). Tak lagi panggil headers() langsung.
+function buildUrl(origin: string, slug: string): string {
+  return `${origin}/blog/${slug}`;
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
@@ -151,10 +153,9 @@ export default async function BlogDetailPage({ params }: Params) {
 
   if (!post || !post.published) notFound();
 
-  // Increment viewCount (fire and forget)
-  db.post
-    .update({ where: { id: post.id }, data: { viewCount: { increment: 1 } } })
-    .catch(() => {});
+  // VIEW COUNT (ISR FIX): increment dipindah ke client-side <ViewCounter>
+  // (POST /api/views). RSC tidak boleh menulis DB saat ISR — halaman cached
+  // tidak akan mengeksekusi kode ini, sehingga hitungan bakal macet.
 
   // Paralelkan SEMUA query dalam 1 batch — termasuk kandidat backfill
   // related dan settings (sebelumnya 2 query tambahan berurutan setelahnya).
@@ -259,9 +260,8 @@ export default async function BlogDetailPage({ params }: Params) {
     ...latestOthers.filter((r) => !seenIds.has(r.id)),
   ].slice(0, 3);
 
-  // Canonical URL for share buttons
-  const h = await headers();
-  const canonicalUrl = buildUrl(h, post.slug);
+  // Canonical URL for share buttons (getBaseUrl prerender-safe)
+  const canonicalUrl = buildUrl(await getBaseUrl(), post.slug);
 
   // Reading time (fallback if not precomputed)
   const readMins =
@@ -330,6 +330,8 @@ export default async function BlogDetailPage({ params }: Params) {
 
   return (
     <article className="relative">
+      {/* ISR FIX: hitung view dari client (halaman kini ISR-cached) */}
+      <ViewCounter slug={post.slug} type="post" />
       <ReadingProgress targetSelector="article" />
       {/* Structured data: BlogPosting (rich result Google) */}
       <script

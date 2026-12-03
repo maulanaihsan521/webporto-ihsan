@@ -157,7 +157,7 @@ export function CommentForm({
               errors.name && "border-rose-500 focus-visible:ring-rose-500/30",
             )}
           />
-          {errors.name && <p className="text-[11px] text-rose-500">{errors.name}</p>}
+          {errors.name && <p role="alert" className="text-[11px] text-rose-500">{errors.name}</p>}
         </div>
 
         <div className="space-y-1.5">
@@ -183,7 +183,7 @@ export function CommentForm({
             )}
           />
           {errors.email ? (
-            <p className="text-[11px] text-rose-500">{errors.email}</p>
+            <p role="alert" className="text-[11px] text-rose-500">{errors.email}</p>
           ) : (
             <p className="text-[11px] text-muted-foreground">
               Email tidak akan dipublikasikan.
@@ -215,7 +215,7 @@ export function CommentForm({
         />
         <div className="flex items-center justify-between text-[11px]">
           {errors.content ? (
-            <p className="text-rose-500">{errors.content}</p>
+            <p role="alert" className="text-rose-500">{errors.content}</p>
           ) : (
             <span className="text-muted-foreground">
               Komentar akan dimoderasi sebelum ditampilkan.
