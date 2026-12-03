@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { ArrowRight, Download, Mail, Github, Linkedin, Instagram, Facebook, Youtube, Star, Calendar, Award, TrendingUp, Briefcase, Users, FileText, Clock, Quote, MessageCircle, Eye } from "lucide-react";
+import { ArrowRight, Download, Mail, Github, Linkedin, Instagram, Facebook, Youtube, Star, Calendar, Award, TrendingUp, Briefcase, FileText, Clock, Quote, MessageCircle, Eye } from "lucide-react";
 import { getHomeData } from "@/lib/queries";
 import { ServiceCard, ServiceCtaCard } from "@/components/service-card";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { SectionReveal, Counter } from "@/components/motion-primitives";
+import { SectionReveal } from "@/components/motion-primitives";
 import { NewsletterForm } from "@/components/newsletter-form";
 import { formatDateShort, truncate, stripHtml, getInitials } from "@/lib/utils";
 import { isValidSocialUrl } from "@/lib/social-utils";
@@ -75,15 +75,6 @@ export default async function HomePage() {
     })
     .slice(0, 6);
 
-
-  const stats = [
-    { label: "Projects", value: Number(settings.stat_projects || 120), icon: Briefcase, suffix: "+" },
-    { label: "Clients", value: Number(settings.stat_clients || 85), icon: Users, suffix: "+" },
-    { label: "Certificates", value: Number(settings.stat_certificates || 25), icon: Award, suffix: "+" },
-    { label: "Articles", value: Number(settings.stat_articles || 60), icon: FileText, suffix: "+" },
-    { label: "Years Experience", value: Number(settings.stat_experience || 5), icon: Clock, suffix: "+" },
-  ];
-
   const socials = [
     { icon: Github, href: settings.social_github, label: "GitHub" },
     { icon: Linkedin, href: settings.social_linkedin, label: "LinkedIn" },
@@ -102,7 +93,7 @@ export default async function HomePage() {
           - Dark mode: card uses slate #1E293B (selaras --card global, di atas bg #0F172A) */}
       <section className="relative overflow-hidden pt-6 pb-12 sm:pt-12 sm:pb-20">
 
-        {/* === MOBILE HERO: Horizontal split card + integrated stats bar === */}
+        {/* === MOBILE HERO: Horizontal split card === */}
         <div className="sm:hidden section-pad relative z-10">
           <div className="hero-card">
             {/* Top: Text (left) + Photo (right) — horizontal split */}
@@ -179,57 +170,12 @@ export default async function HomePage() {
                     <span className="text-5xl font-bold text-primary/60">MI</span>
                   </div>
                 )}
-                {/* Badge Experience di pojok kanan atas foto */}
-                <div className="hero-exp-badge absolute top-3 right-3 rounded-lg px-2 py-1 flex items-center gap-1">
-                  <Award className="size-2.5 text-primary" />
-                  <span className="text-[9px] font-bold">{Number(settings.stat_experience || 5)}+ Years</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Bottom: Stats bar (inside the same card) */}
-            <div className="hero-stats-bar relative">
-              <div className="grid grid-cols-3">
-                {stats.slice(0, 3).map((s, i) => (
-                  <div
-                    key={s.label}
-                    className={`flex items-center justify-center gap-2 px-2 py-3 ${i < 2 ? "hero-stat-divider" : ""}`}
-                  >
-                    <div className="hero-stat-icon-bubble size-7 rounded-md flex items-center justify-center shrink-0">
-                      <s.icon className="size-3.5" />
-                    </div>
-                    <div className="text-left leading-tight">
-                      <div className="hero-stat-value text-sm">
-                        <Counter to={s.value} suffix={s.suffix} />
-                      </div>
-                      <p className="hero-stat-label text-[8px]">{s.label}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div className="grid grid-cols-2 border-t" style={{ borderColor: "var(--hero-card-border)" }}>
-                {stats.slice(3).map((s, i) => (
-                  <div
-                    key={s.label}
-                    className={`flex items-center justify-center gap-2 px-2 py-3 ${i < 1 ? "hero-stat-divider" : ""}`}
-                  >
-                    <div className="hero-stat-icon-bubble size-7 rounded-md flex items-center justify-center shrink-0">
-                      <s.icon className="size-3.5" />
-                    </div>
-                    <div className="text-left leading-tight">
-                      <div className="hero-stat-value text-sm">
-                        <Counter to={s.value} suffix={s.suffix} />
-                      </div>
-                      <p className="hero-stat-label text-[8px]">{s.label}</p>
-                    </div>
-                  </div>
-                ))}
               </div>
             </div>
           </div>
         </div>
 
-        {/* === DESKTOP HERO: Theme-aware card with text left, photo right (diagonal cut), stats bottom === */}
+        {/* === DESKTOP HERO: Theme-aware card with text left, photo right (diagonal cut) === */}
         <div className="hidden sm:block section-pad relative z-10">
           <div className="mx-auto max-w-7xl">
             <SectionReveal>
@@ -317,35 +263,6 @@ export default async function HomePage() {
                         <span className="text-8xl font-bold text-primary/60">MI</span>
                       </div>
                     )}
-                    {/* Floating experience badge in top-right corner of photo */}
-                    <div className="hero-exp-badge absolute top-5 right-5 rounded-xl px-3 py-2 shadow-lg flex items-center gap-2">
-                      <Award className="size-4 text-primary" />
-                      <span className="text-xs font-bold">
-                        {Number(settings.stat_experience || 5)}+ Years
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* ---- BOTTOM: Stats bar (inside the same card) ---- */}
-                <div className="hero-stats-bar relative">
-                  <div className="grid grid-cols-2 sm:grid-cols-5">
-                    {stats.map((s, i) => (
-                      <div
-                        key={s.label}
-                        className={`flex items-center justify-center gap-3 px-3 py-4 ${i < stats.length - 1 ? "hero-stat-divider" : ""}`}
-                      >
-                        <div className="hero-stat-icon-bubble size-9 sm:size-10 rounded-lg flex items-center justify-center shrink-0">
-                          <s.icon className="size-4 sm:size-5" />
-                        </div>
-                        <div className="text-left leading-tight">
-                          <div className="hero-stat-value text-lg sm:text-2xl">
-                            <Counter to={s.value} suffix={s.suffix} />
-                          </div>
-                          <p className="hero-stat-label text-[10px] sm:text-xs">{s.label}</p>
-                        </div>
-                      </div>
-                    ))}
                   </div>
                 </div>
               </div>
@@ -353,9 +270,6 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
-
-      {/* ===== STATS — Horizontal Bar ===== */}
-      {/* Stats bar is now integrated into the hero card above (both mobile and desktop). */}
 
       {/* ===== FEATURED PORTFOLIO ===== */}
       <section className="section-pad py-16">

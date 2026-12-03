@@ -666,60 +666,6 @@ body {
   transform: translateY(-2px);
 }
 
-/* Floating experience badge — solid backdrop with shadow for clarity */
-.hero-exp-badge {
-  background: var(--hero-card-secondary);
-  backdrop-filter: blur(16px) saturate(180%);
-  border: 1px solid var(--hero-card-border);
-  color: var(--hero-card-fg);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  box-shadow:
-    0 4px 6px -1px rgba(0, 0, 0, 0.15),
-    0 10px 15px -3px rgba(0, 0, 0, 0.2),
-    0 20px 25px -5px rgba(0, 0, 0, 0.25),
-    0 0 0 1px var(--hero-card-border);
-}
-
-/* Dark mode: stronger shadow for visible depth on dark photo */
-.dark .hero-exp-badge {
-  box-shadow:
-    0 4px 6px -1px rgba(0, 0, 0, 0.4),
-    0 10px 15px -3px rgba(0, 0, 0, 0.45),
-    0 20px 25px -5px rgba(0, 0, 0, 0.5),
-    0 0 0 1px var(--hero-card-border);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
-}
-
-/* Stats bar — same color as card, with subtle top border */
-.hero-stats-bar {
-  background: var(--hero-card-bg);
-  border-top: 1px solid var(--hero-card-border);
-  border-bottom-left-radius: inherit;
-  border-bottom-right-radius: inherit;
-}
-
-.hero-stat-divider {
-  border-right: 1px solid var(--hero-card-border);
-}
-
-.hero-stat-icon-bubble {
-  background: rgba(212, 160, 23, 0.12);
-  color: var(--primary);
-}
-
-.hero-stat-value {
-  color: var(--hero-card-fg);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.hero-stat-label {
-  color: var(--hero-card-muted);
-  text-transform: capitalize;
-  letter-spacing: 0.01em;
-}
-
 /* Button variants inside hero — visible on dark bg */
 .hero-btn-outline {
   background: transparent;
