@@ -66,7 +66,6 @@ const nextConfig: NextConfig = {
       "@radix-ui/react-toast",
       "@radix-ui/react-tooltip",
       "react-hook-form",
-      "@mdxeditor/editor",
     ],
   },
 
