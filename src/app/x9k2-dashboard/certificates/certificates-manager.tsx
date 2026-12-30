@@ -235,7 +235,7 @@ export function CertificateManager({ data, categories }: CertificateManagerProps
       },
       {
         key: "featured",
-        header: "Featured",
+        header: "Pilihan",
         render: (row) =>
           row.featured ? <Star className="size-4 fill-amber-500 text-amber-500" /> : <span className="text-xs text-muted-foreground">—</span>,
       },
@@ -245,13 +245,13 @@ export function CertificateManager({ data, categories }: CertificateManagerProps
 
   const actions = (row: CertificateRow) => (
     <>
-      <Button variant="ghost" size="icon" className="size-8" onClick={() => openEdit(row)} title="Edit">
+      <Button variant="ghost" size="icon" className="size-8" onClick={() => openEdit(row)} title="Ubah">
         <Pencil className="size-3.5" />
       </Button>
       <Button variant="ghost" size="icon" className="size-8" onClick={() => toggleFeatured(row)} title="Toggle Featured">
         <Star className={cn("size-3.5", row.featured && "fill-amber-500 text-amber-500")} />
       </Button>
-      <Button asChild variant="ghost" size="icon" className="size-8" title="View">
+      <Button asChild variant="ghost" size="icon" className="size-8" title="Lihat">
         <a href={`/certificates/${row.slug}`} target="_blank" rel="noopener noreferrer">
           <ExternalLink className="size-3.5" />
         </a>
@@ -272,7 +272,7 @@ export function CertificateManager({ data, categories }: CertificateManagerProps
   return (
     <div>
       <AdminPageHeader
-        title="Certificates"
+        title="Sertifikat"
         description={`${data.length} sertifikat terdaftar`}
         icon={Award}
         action={

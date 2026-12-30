@@ -27,7 +27,7 @@ const avatarColors = [
   "bg-teal-600",
   "bg-violet-600",
   "bg-rose-600",
-  "bg-cyan-600",
+  "bg-cyan-800",
   "bg-emerald-600",
 ];
 
@@ -89,7 +89,7 @@ export function TestimonialCarousel({
 
   // Auto-play every 5.5s, paused on hover
   useEffect(() => {
-    if (!api || paused || count <= 1) return;
+    if (!api || paused || count <= 1 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const interval = setInterval(() => {
       api.scrollNext();
     }, 5500);
@@ -133,7 +133,7 @@ export function TestimonialCarousel({
                 <Card className="glass-strong relative overflow-hidden p-6 sm:p-10">
                   {/* Decorative quote mark */}
                   <Quote
-                    className="pointer-events-none absolute -right-3 -top-3 size-28 text-primary/50 sm:right-6 sm:top-6 sm:size-32"
+                    className="pointer-events-none absolute -right-3 -top-3 size-14 text-primary/10 sm:right-6 sm:top-6 sm:size-16"
                     aria-hidden
                   />
                   <div className="relative z-10 flex flex-col items-center text-center">

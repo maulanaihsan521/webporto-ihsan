@@ -2,38 +2,20 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import type { Metadata } from "next";
-import { ArrowRight,
-  ArrowLeft,
-  Briefcase,
-  Calendar,
-  User,
-  Eye,
-  Clock,
-  CheckCircle2,
-  Github,
-  ExternalLink,
-  Figma,
-  Youtube,
-  Download,
-  Share2,
-  Layers,
-  Building2,
-  Wrench,
-  PlayCircle } from "lucide-react";
+import { ArrowRight, ArrowLeft, ArrowUpRight, PlayCircle, Github, ExternalLink, Figma, Youtube, Download } from "lucide-react";
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { SITE_URL } from "@/lib/site-config";
 import { getBaseUrl } from "@/lib/server-site-config";
 import { ogImageFor, absoluteOgImage, OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT } from "@/lib/og-image";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { SectionReveal } from "@/components/motion-primitives";
+import { NextStep } from "@/components/profile-sections";
+import { OptimizedImage } from "@/components/optimized-image";
 import { ViewCounter } from "@/components/view-counter";
 import { ShareButtons } from "@/components/share-buttons";
 import { PdfViewer } from "@/components/pdf-viewer";
 import { RelatedProjectsCarousel } from "@/components/related-projects-carousel";
 import { GalleryLightbox } from "./gallery-lightbox";
-import { formatDate, formatDateShort, stripHtml, truncate, cn, safeJsonLd } from "@/lib/utils";
+import { formatDate, stripHtml, truncate, safeJsonLd } from "@/lib/utils";
 import { sanitizeHtml, wrapResponsiveTables } from "@/lib/sanitize-html";
 
 type Params = { params: Promise<{ slug: string }> };
@@ -140,7 +122,10 @@ export default async function PortfolioDetailPage({ params }: Params) {
           },
           take: 3,
           orderBy: { projectDate: "desc" },
-          include: { category: true, images: true },
+          select: {
+            id: true, title: true, slug: true, thumbnail: true, banner: true,
+            images: { select: { url: true }, take: 1, orderBy: { order: "asc" } },
+          },
         })
       : Promise.resolve([]),
     // prev / next navigation by createdAt
@@ -166,13 +151,18 @@ export default async function PortfolioDetailPage({ params }: Params) {
   const banner = portfolio.banner || portfolio.thumbnail || portfolio.images[0]?.url || null;
   const ownerName = settings.owner_name || "Maulana Ihsan Rohim";
 
+  // Old CMS entries point to the generic gallery on the production domain.
+  // Keep a custom demo URL intact when an editor replaces it.
+  const galleryType = portfolio.slug === "fotografer-editor" ? "foto"
+    : portfolio.slug === "videografer-editor" ? "video" : null;
+  const useGallery = galleryType && (portfolio.demoUrl === SITE_URL + "/gallery" || portfolio.demoUrl === "/gallery");
   const projectLinks = [
-    { key: "demo", label: "Live Demo", icon: ExternalLink, url: portfolio.demoUrl, accent: "bg-primary" },
-    { key: "github", label: "Source Code", icon: Github, url: portfolio.githubUrl, accent: "from-foreground to-foreground/70" },
-    { key: "figma", label: "Figma", icon: Figma, url: portfolio.figmaUrl, accent: "from-fuchsia-500 to-pink-500" },
-    { key: "youtube", label: "YouTube", icon: Youtube, url: portfolio.youtubeUrl, accent: "from-rose-500 to-red-500" },
-    { key: "download", label: "Download", icon: Download, url: portfolio.downloadUrl, accent: "from-emerald-500 to-teal-500" },
-  ].filter((l) => !!l.url);
+    { key: "demo", label: portfolio.slug === "fotografer-editor" || portfolio.slug === "videografer-editor" ? "Lihat koleksi" : "Buka demo", icon: ExternalLink, url: portfolio.demoUrl },
+    { key: "github", label: "Kode sumber", icon: Github, url: portfolio.githubUrl },
+    { key: "figma", label: "Figma", icon: Figma, url: portfolio.figmaUrl },
+    { key: "youtube", label: "YouTube", icon: Youtube, url: portfolio.youtubeUrl },
+    { key: "download", label: "Unduh", icon: Download, url: portfolio.downloadUrl },
+  ].filter((l) => l.url && /^(https?:\/\/|\/(?!\/))/i.test(l.url));
 
   // JSON-LD CreativeWork — structured data untuk rich result Google.
   // Portfolio = karya kreatif/proyek; membantu Google memahami konteks
@@ -183,7 +173,7 @@ export default async function PortfolioDetailPage({ params }: Params) {
     name: portfolio.title,
     headline: portfolio.title,
     description: truncate(
-      (portfolio.excerpt || portfolio.description || "").replace(/\s+/g, " ").trim(),
+      stripHtml(portfolio.excerpt || portfolio.description || "").replace(/\s+/g, " ").trim(),
       300,
     ),
     url: shareUrl,
@@ -201,500 +191,111 @@ export default async function PortfolioDetailPage({ params }: Params) {
     inLanguage: "id-ID",
   };
 
+  const [projectName, ...subtitle] = portfolio.title.split(" — ");
+  const intro = stripHtml(portfolio.excerpt || "");
+  const projectKind = portfolio.client === "Personal Project"
+    ? "Proyek pribadi" : portfolio.client === "Capstone / Academic Project" ? "Proyek akademik" : null;
+  const details = [
+    projectKind ? ["Jenis proyek", projectKind] : ["Klien", portfolio.client],
+    ["Peranku", portfolio.role],
+    ["Tanggal proyek", portfolio.projectDate && formatDate(portfolio.projectDate)],
+    ["Mulai", portfolio.startDate && formatDate(portfolio.startDate)],
+    ["Selesai", portfolio.endDate && formatDate(portfolio.endDate)],
+    ["Dilihat", portfolio.viewCount.toLocaleString("id-ID") + " kali"],
+  ].filter(([, value]) => value);
+
   return (
-    <article className="relative">
-      {/* ISR FIX: hitung view dari client (halaman kini ISR-cached) */}
+    <article className="section-pad case-page">
       <ViewCounter slug={portfolio.slug} type="portfolio" />
-      {/* Structured data: CreativeWork (rich result Google) */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: safeJsonLd(portfolioJsonLd) }}
-      />
-      {/* ===== Breadcrumb ===== */}
-      <div className="section-pad pt-6">
-        <nav aria-label="breadcrumb" className="mx-auto max-w-7xl">
-          <ol className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
-            <li>
-              <Link href="/" className="transition-colors hover:text-foreground">
-                Beranda
-              </Link>
-            </li>
-            <li className="text-muted-foreground">/</li>
-            <li>
-              <Link href="/portfolio" className="transition-colors hover:text-foreground">
-                Portfolio
-              </Link>
-            </li>
-            <li className="text-muted-foreground">/</li>
-            <li className="max-w-[60vw] truncate font-medium text-foreground" aria-current="page">
-              {portfolio.title}
-            </li>
-          </ol>
-        </nav>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(portfolioJsonLd) }} />
+      <Link prefetch={false} href="/portfolio" className="text-link text-sm"><ArrowLeft /> Semua karya</Link>
+      <header className="case-intro">
+        <div>
+          {portfolio.category && <div className="intro-name">{portfolio.category.name}</div>}
+          <h1>{projectName}{subtitle.length > 0 && <span>{subtitle.join(" — ")}</span>}</h1>
+          {intro && <p>{intro}</p>}
+          <div className="case-actions">
+            {projectLinks.map(({ key, url, label, icon: Icon }) => {
+              if (!url) return null;
+              if (key === "demo" && useGallery) {
+                return (
+                  <Link key={key} className="project-action" href={"/gallery?jenis=" + galleryType} prefetch={false}>
+                    Lihat koleksi {galleryType} <ArrowRight size={17} />
+                  </Link>
+                );
+              }
+              const content = <><Icon size={17} />{label}</>;
+              return /\.pdf(?:$|[?#])/i.test(url)
+                ? <PdfViewer key={key} url={url} title={portfolio.title}
+                    trigger={<button type="button" className="project-action">{content}</button>} />
+                : <a key={key} className="project-action" href={url} target="_blank" rel="noopener noreferrer">{content}</a>;
+            })}
+            {portfolio.images.length > 0 && (
+              <a href="#galeri-proyek" className="project-action">Galeri proyek <span aria-hidden>↓</span></a>
+            )}
+          </div>
+        </div>
+        {banner && (
+          <div className="project-hero">
+            <OptimizedImage src={banner} alt={`Pratinjau ${projectName}`} priority
+              className="object-contain" sizes="(max-width: 850px) 91vw, (max-width: 1320px) 47vw, 620px" />
+          </div>
+        )}
+      </header>
+
+      <div className="case-body">
+        <aside aria-label="Informasi proyek">
+          <dl className="case-facts">
+            {details.map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}
+          </dl>
+          {technologies.length > 0 && (
+            <div className="mt-6">
+              <h2 className="font-bold">Teknologi dan alat</h2>
+              <ul className="tag-list">{technologies.map((t, i) => <li key={i}>{t}</li>)}</ul>
+            </div>
+          )}
+          <Link prefetch={false} href="/about" className="mt-4 text-link text-sm">Profil {ownerName} <ArrowUpRight /></Link>
+        </aside>
+        <div className="min-w-0">
+          {portfolio.description && (
+            <section className="case-section">
+              <h2>Tentang proyek</h2>
+              <div className="prose-content" dangerouslySetInnerHTML={{
+                __html: wrapResponsiveTables(sanitizeHtml(portfolio.description)),
+              }} />
+            </section>
+          )}
+          {portfolio.images.length > 0 && (
+            <section className="case-section scroll-mt-28" id="galeri-proyek">
+              <h2>Galeri proyek</h2>
+              <GalleryLightbox images={portfolio.images.map(({ id, url, caption, order }) => ({ id, url, caption, order }))} />
+            </section>
+          )}
+          {portfolio.videoUrl && /^(https?:\/\/|\/(?![\/\\]))/i.test(portfolio.videoUrl) && (
+            <section className="case-section">
+              <h2>Video proyek</h2>
+              <a href={portfolio.videoUrl} target="_blank" rel="noopener noreferrer"
+                className="relative aspect-video grid place-items-center bg-muted overflow-hidden rounded-2xl" aria-label="Putar video proyek">
+                {portfolio.thumbnail && <OptimizedImage src={portfolio.thumbnail} alt="" sizes="(max-width: 850px) 90vw, 760px" className="object-cover" />}
+                <PlayCircle className="relative size-14 bg-black/70 rounded-full text-white" />
+              </a>
+            </section>
+          )}
+          <div className="case-share">
+            <strong>Bagikan proyek</strong>
+            <ShareButtons url={shareUrl} title={portfolio.title} description={intro || undefined} />
+          </div>
+        </div>
       </div>
 
-      {/* ===== Banner ===== */}
-      <section className="section-pad pt-6">
-        <div className="mx-auto max-w-7xl">
-          <SectionReveal>
-            <div className="relative overflow-hidden rounded-3xl border border-border">
-              <div className="relative aspect-[21/9] w-full sm:aspect-[3/1]">
-                {banner ? (
-                  <img
-                    src={banner}
-                    alt={portfolio.title}
-                    className="size-full object-cover"
-                  />
-                ) : (
-                  <div className="flex size-full items-center justify-center bg-primary/10">
-                    <Briefcase className="size-16 text-foreground/60" />
-                  </div>
-                )}
-                {/* gradient overlay for legibility */}
-                <div
-                  className="pointer-events-none absolute inset-0 bg-black/60"
-                  aria-hidden
-                />
-                {/* Mesh accents */}
-                <div className="mesh-bg opacity-50" aria-hidden />
-
-                {/* Title overlay */}
-                <div className="absolute inset-0 flex flex-col justify-end p-6 sm:p-10">
-                  <div className="max-w-3xl">
-                    <h1 className="text-2xl font-bold tracking-tight text-white drop-shadow-md sm:text-4xl lg:text-5xl">
-                      {portfolio.title}
-                    </h1>
-                    {portfolio.excerpt && (
-                      <p className="mt-3 max-w-2xl text-sm text-white/85 sm:text-base">
-                        {stripHtml(portfolio.excerpt)}
-                      </p>
-                    )}
-                    <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-white/80 sm:text-sm">
-                      {portfolio.client && (
-                        <span className="inline-flex items-center gap-1.5">
-                          <Building2 className="size-4" />
-                          {portfolio.client}
-                        </span>
-                      )}
-                      {portfolio.role && (
-                        <span className="inline-flex items-center gap-1.5">
-                          <User className="size-4" />
-                          {portfolio.role}
-                        </span>
-                      )}
-                      {portfolio.projectDate && (
-                        <span className="inline-flex items-center gap-1.5">
-                          <Calendar className="size-4" />
-                          {formatDate(portfolio.projectDate)}
-                        </span>
-                      )}
-                      <span className="inline-flex items-center gap-1.5">
-                        <Eye className="size-4" />
-                        {portfolio.viewCount.toLocaleString("id-ID")} views
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </SectionReveal>
-        </div>
-      </section>
-
-      {/* ===== Body ===== */}
-      <section className="section-pad py-8 sm:py-10">
-        <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[1fr_320px]">
-          {/* ===== Main Content ===== */}
-          <div className="min-w-0 space-y-10">
-            {/* Project links */}
-            {projectLinks.length > 0 && (
-              <SectionReveal>
-                <div className="flex flex-wrap gap-2">
-                  {projectLinks.map((l) => {
-                    const isPdf = typeof l.url === "string" && l.url.toLowerCase().endsWith(".pdf");
-                    if (isPdf) {
-                      return (
-                        <PdfViewer
-                          key={l.key}
-                          url={l.url as string}
-                          title={`${portfolio.title} - ${l.label}`}
-                          trigger={
-                            <button className={cn(
-                              "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-white shadow-sm hover:opacity-90 transition-opacity bg-primary",
-                              l.accent
-                            )}>
-                              <l.icon className="size-4" />
-                              {l.label}
-                            </button>
-                          }
-                        />
-                      );
-                    }
-                    return (
-                      <Button
-                        key={l.key}
-                        asChild
-                        size="sm"
-                        className={cn(
-                          "rounded-full bg-primary text-white shadow-sm hover:opacity-90",
-                          l.accent,
-                        )}
-                      >
-                        <a href={l.url as string} target="_blank" rel="noopener noreferrer">
-                          <l.icon className="size-4" />
-                          {l.label}
-                        </a>
-                      </Button>
-                    );
-                  })}
-                </div>
-              </SectionReveal>
-            )}
-
-            {/* Description */}
-            <SectionReveal>
-              <div>
-                <h2 className="mb-4 flex items-center gap-2 text-xl font-bold sm:text-2xl">
-                  <span className="h-5 w-1 rounded-full bg-primary" />
-                  Deskripsi Proyek
-                </h2>
-                <div
-                  className="prose-content max-w-none text-[15px] text-muted-foreground"
-                  dangerouslySetInnerHTML={{ __html: wrapResponsiveTables(sanitizeHtml(portfolio.description)) }}
-                />
-              </div>
-            </SectionReveal>
-
-            {/* Technologies */}
-            {technologies.length > 0 && (
-              <SectionReveal>
-                <div>
-                  <h2 className="mb-4 flex items-center gap-2 text-xl font-bold sm:text-2xl">
-                    <span className="h-5 w-1 rounded-full bg-primary" />
-                    Teknologi &amp; Tools
-                  </h2>
-                  <div className="flex flex-wrap gap-2">
-                    {technologies.map((t) => (
-                      <span key={t} className="rounded-md bg-secondary px-2 py-1 text-xs font-medium">{t}</span>
-                    ))}
-                  </div>
-                </div>
-              </SectionReveal>
-            )}
-
-            {/* Gallery */}
-            {portfolio.images.length > 0 && (
-              <SectionReveal>
-                <div>
-                  <h2 className="mb-4 flex items-center gap-2 text-xl font-bold sm:text-2xl">
-                    <span className="h-5 w-1 rounded-full bg-primary" />
-                    Galeri Proyek
-                    </h2>
-                  <GalleryLightbox
-                    images={portfolio.images.map((img) => ({
-                      id: img.id,
-                      url: img.url,
-                      caption: img.caption,
-                      order: img.order,
-                    }))}
-                  />
-                </div>
-              </SectionReveal>
-            )}
-
-            {/* Video */}
-            {portfolio.videoUrl && (
-              <SectionReveal>
-                <div>
-                  <h2 className="mb-4 flex items-center gap-2 text-xl font-bold sm:text-2xl">
-                    <span className="h-5 w-1 rounded-full bg-primary" />
-                    Video Proyek
-                  </h2>
-                  <div className="overflow-hidden rounded-2xl border border-border bg-black">
-                    <div className="relative aspect-video w-full">
-                      <a
-                        href={portfolio.videoUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="group absolute inset-0 flex items-center justify-center"
-                      >
-                        {portfolio.thumbnail && (
-                          <img
-                            src={portfolio.thumbnail}
-                            alt="Video thumbnail"
-                            className="size-full object-cover opacity-70 transition-opacity group-hover:opacity-50"
-                          />
-                        )}
-                        <span className="relative z-10 flex size-16 items-center justify-center rounded-full bg-white/95 text-primary shadow-lg transition-transform group-hover:scale-110">
-                          <PlayCircle className="size-10" />
-                        </span>
-                      </a>
-                    </div>
-                  </div>
-                </div>
-              </SectionReveal>
-            )}
-
-            {/* Share */}
-            <SectionReveal>
-              <div className="flex flex-col gap-4 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <p className="flex items-center gap-2 text-sm font-semibold">
-                    <Share2 className="size-3.5 text-primary" />
-                    Bagikan Proyek Ini
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Sebarkan karya ini ke jaringan Anda.
-                  </p>
-                </div>
-                <ShareButtons url={shareUrl} title={portfolio.title} description={portfolio.excerpt ?? undefined} />
-              </div>
-            </SectionReveal>
-          </div>
-
-          {/* ===== Sidebar ===== */}
-          <aside className="lg:sticky lg:top-24 lg:h-fit">
-            <SectionReveal delay={0.1}>
-              <Card className="glass-strong p-6">
-                <h3 className="mb-5 flex items-center gap-2 text-base font-bold">
-                  <Briefcase className="size-3.5 text-primary" />
-                  Detail Proyek
-                </h3>
-
-                <dl className="space-y-4 text-sm">
-                  <SidebarRow icon={Building2} label="Klien" value={portfolio.client ?? "Personal Project"} />
-                  <SidebarRow icon={User} label="Peran" value={portfolio.role ?? "-"} />
-                  <SidebarRow
-                    icon={CheckCircle2}
-                    label="Status"
-                    value={portfolio.status === "PUBLISHED" ? "Published" : "Draft"}
-                  />
-                  {portfolio.projectDate && (
-                    <SidebarRow icon={Calendar} label="Tanggal Proyek" value={formatDate(portfolio.projectDate)} />
-                  )}
-                  {portfolio.startDate && (
-                    <SidebarRow icon={Clock} label="Mulai" value={formatDateShort(portfolio.startDate)} />
-                  )}
-                  {portfolio.endDate && (
-                    <SidebarRow icon={Clock} label="Selesai" value={formatDateShort(portfolio.endDate)} />
-                  )}
-                  <SidebarRow icon={Eye} label="Total Views" value={`${portfolio.viewCount.toLocaleString("id-ID")} kali`} />
-                  {portfolio.category && (
-                    <SidebarRow
-                      icon={Layers}
-                      label="Kategori"
-                      value={
-                        <Link
-                          href={`/portfolio`}
-                          className="text-primary hover:underline"
-                        >
-                          {portfolio.category.name}
-                        </Link>
-                      }
-                    />
-                  )}
-                </dl>
-
-                {/* Technologies in sidebar */}
-                {technologies.length > 0 && (
-                  <div className="mt-6 border-t border-border pt-5">
-                    <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      <Wrench className="size-3.5" />
-                      Tech Stack
-                    </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {technologies.map((t) => (
-                        <span
-                          key={t}
-                          className="rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground"
-                        >
-                          {t}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* CTA */}
-                <div className="mt-6 border-t border-border pt-5">
-                  <p className="mb-3 text-xs text-muted-foreground">
-                    Tertarik bekerja sama dengan saya?
-                  </p>
-                  <Button asChild className="w-full rounded-full">
-                    <Link href="/contact">
-                      Hubungi Saya
-                    </Link>
-                  </Button>
-                </div>
-              </Card>
-            </SectionReveal>
-
-            {/* Author card */}
-            <SectionReveal delay={0.15}>
-              <Card className="glass mt-4 p-6">
-                <p className="mb-2 text-xs uppercase tracking-wider text-muted-foreground">
-                  Oleh
-                </p>
-                <p className="text-base font-bold">{ownerName}</p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {settings.owner_profession}
-                </p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <Button asChild variant="outline" size="sm" className="rounded-full">
-                    <Link href="/about">
-                      <User className="size-3.5" />
-                      Profil
-                    </Link>
-                  </Button>
-                  <Button asChild variant="outline" size="sm" className="rounded-full">
-                    <Link href="/portfolio">
-                      <Briefcase className="size-3.5" />
-                      Portfolio
-                    </Link>
-                  </Button>
-                </div>
-              </Card>
-            </SectionReveal>
-          </aside>
-        </div>
-      </section>
-
-      {/* ===== Prev / Next ===== */}
-      {(prev || next) && (
-        <section className="section-pad pb-8">
-          <div className="mx-auto max-w-7xl">
-            <SectionReveal>
-              <div className="grid gap-4 sm:grid-cols-2">
-                {prev ? (
-                  <Link
-                    href={`/portfolio/${prev.slug}`}
-                    className="group glass flex min-w-0 items-center gap-3 rounded-2xl p-4 lift"
-                  >
-                    <ArrowLeft className="size-5 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" />
-                    <div className="min-w-0">
-                      <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                        Proyek Sebelumnya
-                      </p>
-                      <p className="truncate text-sm font-semibold">{prev.title}</p>
-                    </div>
-                  </Link>
-                ) : (
-                  <span />
-                )}
-                {next ? (
-                  <Link
-                    href={`/portfolio/${next.slug}`}
-                    className="group glass flex min-w-0 items-center justify-end gap-3 rounded-2xl p-4 text-right lift"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                        Proyek Berikutnya
-                      </p>
-                      <p className="truncate text-sm font-semibold">{next.title}</p>
-                    </div>
-                    <ArrowRight className="size-5 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" />
-                  </Link>
-                ) : (
-                  <span />
-                )}
-              </div>
-            </SectionReveal>
-          </div>
-        </section>
+      {(next || prev) && (
+        <nav aria-label="Jelajahi proyek" className="adjacent-links">
+          {prev && <Link prefetch={false} href={`/portfolio/${prev.slug}`}><span><ArrowLeft size={16} /> Sebelumnya</span>{prev.title}</Link>}
+          {next && <Link prefetch={false} className="ml-auto text-right" href={`/portfolio/${next.slug}`}><span>Berikutnya <ArrowRight size={16} /></span>{next.title}</Link>}
+        </nav>
       )}
-
-      {/* ===== Related Projects Carousel ===== */}
-      {related.length > 0 && (
-        <section className="section-pad py-8 sm:py-10">
-          <div className="mx-auto max-w-7xl">
-            <SectionReveal>
-              <div className="mb-8 text-center">
-                <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-                  Karya <span className="text-gradient">Serupa</span>
-                </h2>
-                <p className="mx-auto mt-2 max-w-xl text-sm text-muted-foreground">
-                  Proyek lain dalam kategori {portfolio.category?.name}.
-                </p>
-              </div>
-            </SectionReveal>
-
-            <RelatedProjectsCarousel projects={related.map((p) => ({
-              id: p.id,
-              title: p.title,
-              slug: p.slug,
-              excerpt: p.excerpt,
-              description: p.description,
-              thumbnail: p.thumbnail,
-              banner: p.banner,
-              featured: p.featured,
-              category: p.category,
-              images: p.images,
-            }))} />
-          </div>
-        </section>
-      )}
-
-      {/* ===== Final CTA ===== */}
-      <section className="section-pad pb-16 sm:pb-24">
-        <div className="mx-auto max-w-5xl">
-          <SectionReveal>
-            <div className="relative overflow-hidden rounded-3xl border border-primary/20 bg-primary/10 p-8 text-center sm:p-12">
-              <div className="mesh-bg opacity-60" aria-hidden />
-              <div className="relative z-10">
-                <img
-                  src="/images/mascots/mascot-discover.webp"
-                  alt="Maskot merencanakan proyek — mari wujudkan proyek impian Anda"
-                  width={64}
-                  height={64}
-                  loading="lazy"
-                  className="mx-auto mb-4 size-16 object-contain drop-shadow-lg"
-                />
-                <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-                  Ingin proyek <span className="text-gradient">seperti ini?</span>
-                </h2>
-                <p className="mx-auto mt-3 max-w-xl text-sm text-muted-foreground">
-                  Saya siap membantu mewujudkan proyek impian Anda. Mari diskusikan
-                  kebutuhan dan ide Anda lebih lanjut.
-                </p>
-                <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                  <Button asChild size="lg">
-                    <Link href="/contact">
-                      Mulai Proyek
-                      <ArrowRight className="size-4" />
-                    </Link>
-                  </Button>
-                  <Button asChild variant="outline" size="lg" className="glass">
-                    <Link href="/portfolio">
-                      <Briefcase className="size-4" />
-                      Portfolio Lainnya
-                    </Link>
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </SectionReveal>
-        </div>
-      </section>
+      {related.length > 0 && <RelatedProjectsCarousel projects={related} />}
+      <NextStep title="Mau membuat proyek serupa?" href="/contact" label="Ceritakan idemu" secondary={["/services", "Lihat layanan"]} />
     </article>
-  );
-}
-
-function SidebarRow({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  value: React.ReactNode;
-}) {
-  return (
-    <div className="flex items-start justify-between gap-3">
-      <dt className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground">
-        <Icon className="size-3.5" />
-        {label}
-      </dt>
-      <dd className="min-w-0 text-right text-sm font-medium">{value}</dd>
-    </div>
   );
 }

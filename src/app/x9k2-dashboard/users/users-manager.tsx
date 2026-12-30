@@ -172,7 +172,7 @@ export function UsersManager({
     () => [
       {
         key: "name",
-        header: "User",
+        header: "Pengguna",
         sortable: true,
         render: (row) => (
           <div className="flex items-center gap-2.5">
@@ -196,7 +196,7 @@ export function UsersManager({
       },
       {
         key: "role",
-        header: "Role",
+        header: "Peran",
         render: (row) => (
           <Badge variant="outline" className={cn("rounded-full", ROLE_STYLES[row.role] || "bg-muted text-muted-foreground")}>
             {ROLE_OPTIONS.find((r) => r.value === row.role)?.label || row.role}
@@ -233,7 +233,7 @@ export function UsersManager({
         className="size-8"
         onClick={() => openEdit(row)}
         disabled={!isAdmin}
-        title="Edit"
+        title="Ubah"
       >
         <Pencil className="size-3.5" />
       </Button>
@@ -259,7 +259,7 @@ export function UsersManager({
   return (
     <div>
       <AdminPageHeader
-        title="Users"
+        title="Pengguna"
         description={`${data.length} pengguna terdaftar`}
         icon={UsersIcon}
         action={
@@ -285,7 +285,7 @@ export function UsersManager({
         columns={columns}
         actions={actions}
         searchKeys={["name", "email", "role"]}
-        searchPlaceholder="Cari user..."
+        searchPlaceholder="Cari pengguna"
         pageSize={10}
       />
 

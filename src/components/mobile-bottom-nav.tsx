@@ -8,10 +8,10 @@ import { cn } from "@/lib/utils";
 // About menggantikan Contact (permintaan user) & diposisikan tepat di
 // sebelah Home — Contact tetap tersedia di header desktop & menu lengkap.
 const NAV_ITEMS = [
-  { label: "Home", href: "/", icon: Home },
-  { label: "About", href: "/about", icon: User },
-  { label: "Portfolio", href: "/portfolio", icon: Briefcase },
-  { label: "Gallery", href: "/gallery", icon: ImageIcon },
+  { label: "Beranda", href: "/", icon: Home },
+  { label: "Profil", href: "/about", icon: User },
+  { label: "Karya", href: "/portfolio", icon: Briefcase },
+  { label: "Galeri", href: "/gallery", icon: ImageIcon },
   { label: "Blog", href: "/blog", icon: FileText },
 ];
 
@@ -20,8 +20,8 @@ export function MobileBottomNav() {
 
   return (
     <nav
-      className="fixed bottom-0 inset-x-0 z-50 lg:hidden border-t border-border bg-background/95 backdrop-blur-md"
-      aria-label="Mobile navigation"
+      className="mobile-dock fixed z-40 lg:hidden"
+      aria-label="Navigasi utama"
     >
       <div className="flex items-center justify-around h-16 safe-area-inset-bottom">
         {NAV_ITEMS.map((item) => {
@@ -35,11 +35,12 @@ export function MobileBottomNav() {
             <Link
               key={item.href}
               href={item.href}
+              prefetch={false}
               className={cn(
-                "flex flex-col items-center justify-center gap-1 px-3 py-2 rounded-lg transition-colors min-w-[60px]",
+                "flex flex-col items-center justify-center gap-1 px-1 py-2 rounded-lg transition-colors flex-1 min-w-0",
                 isActive
                   ? "text-primary"
-                  : "text-foreground/60 hover:text-foreground"
+                  : "text-muted-foreground hover:text-foreground"
               )}
               aria-current={isActive ? "page" : undefined}
             >

@@ -11,6 +11,7 @@ import {
   AreaChart, Area, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid,
   PieChart, Pie, Cell, BarChart, Bar,
 } from "recharts";
+import { deviceLabel, browserLabel } from "@/lib/visit-labels";
 import { cn, formatNumber } from "@/lib/utils";
 
 interface Stats {
@@ -23,14 +24,15 @@ interface Stats {
   byPath: { name: string; value: number }[];
 }
 
-const DEVICE_COLORS = ["#f59e0b", "#14b8a6", "#8b5cf6", "#ec4899", "#22c55e"];
-const DEVICE_ICONS: Record<string, any> = {
+const DEVICE_COLORS = ["var(--primary)", "#14b8a6", "#e99c39", "#70829e", "#22c55e"];
+const DEVICE_ICONS: Record<string, typeof Monitor> = {
   DESKTOP: Monitor,
   MOBILE: Smartphone,
   TABLET: Tablet,
 };
 
 export function AnalyticsManager({ stats }: { stats: Stats }) {
+  const devices = stats.byDevice.map((d) => ({ ...d, label: deviceLabel(d.name) }));
   const dailyChart = stats.daily.map((d) => ({
     // FIX 2026-09-17: label eksplisit Asia/Jakarta (bucket data = midnight WIB)
     name: new Date(d.date).toLocaleDateString("id-ID", { day: "numeric", month: "short", timeZone: "Asia/Jakarta" }),
@@ -47,33 +49,33 @@ export function AnalyticsManager({ stats }: { stats: Stats }) {
   return (
     <div>
       <AdminPageHeader
-        title="Analytics"
-        description="Statistik kunjungan situs dan perilaku pengunjung"
+        title="Analitik"
+        description="Kunjungan halaman selama 30 hari terakhir, dihitung per hari dalam WIB."
         icon={Activity}
       />
 
       {/* Top stat cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5 studio-stats">
         <StatCard
-          label="Total Pengunjung"
+          label="30 hari terakhir"
           value={stats.total}
           icon={Users}
           color="text-amber-500 bg-amber-500/10"
         />
         <StatCard
-          label="Hari Ini"
+          label="Hari ini"
           value={stats.today}
           icon={Calendar}
           color="text-teal-500 bg-teal-500/10"
         />
         <StatCard
-          label="Minggu Ini"
+          label="7 hari terakhir"
           value={stats.week}
           icon={TrendingUp}
           color="text-violet-500 bg-violet-500/10"
         />
         <StatCard
-          label="Hari Tersibuk"
+          label="Hari tersibuk"
           value={peakDay.count}
           subtitle={peakDay.date ? new Date(peakDay.date).toLocaleDateString("id-ID", { day: "numeric", month: "short", timeZone: "Asia/Jakarta" }) : "—"}
           icon={Activity}
@@ -83,13 +85,13 @@ export function AnalyticsManager({ stats }: { stats: Stats }) {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Daily visitors area chart */}
-        <Card className="glass rounded-2xl p-5 lg:col-span-2">
+        <Card className="glass rounded-2xl p-5 lg:col-span-2 min-w-0 overflow-clip">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="font-semibold">Tren Kunjungan 30 Hari</h3>
-              <p className="text-xs text-muted-foreground">Jumlah pengunjung per hari</p>
+              <h2 className="font-semibold">Tren kunjungan</h2>
+              <p className="text-xs text-muted-foreground">Kunjungan per hari (WIB)</p>
             </div>
-            <Badge variant="outline" className="border-amber-500/30 text-amber-600">
+            <Badge variant="outline" className="text-primary">
               <TrendingUp className="size-3 mr-1" /> 30 hari
             </Badge>
           </div>
@@ -98,21 +100,21 @@ export function AnalyticsManager({ stats }: { stats: Stats }) {
               <AreaChart data={dailyChart} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorVisitors" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.5} />
-                    <stop offset="95%" stopColor="#f59e0b" stopOpacity={0} />
+                    <stop offset="5%" stopColor="var(--primary)" stopOpacity={0.5} />
+                    <stop offset="95%" stopColor="var(--primary)" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
                 <XAxis
                   dataKey="name"
-                  stroke="#94a3b8"
+                  stroke="var(--muted-foreground)"
                   fontSize={11}
                   tickLine={false}
                   axisLine={false}
-                  interval={4}
+                  minTickGap={20}
                 />
                 <YAxis
-                  stroke="#94a3b8"
+                  stroke="var(--muted-foreground)"
                   fontSize={11}
                   tickLine={false}
                   axisLine={false}
@@ -120,8 +122,8 @@ export function AnalyticsManager({ stats }: { stats: Stats }) {
                 />
                 <Tooltip
                   contentStyle={{
-                    background: "rgba(255,255,255,0.95)",
-                    border: "1px solid #e5e7eb",
+                    background: "var(--card)",
+                    border: "1px solid var(--border)",
                     borderRadius: "0.5rem",
                     fontSize: "0.75rem",
                   }}
@@ -130,8 +132,8 @@ export function AnalyticsManager({ stats }: { stats: Stats }) {
                 <Area
                   type="monotone"
                   dataKey="visitors"
-                  name="Pengunjung"
-                  stroke="#f59e0b"
+                  name="Kunjungan"
+                  stroke="var(--primary)"
                   strokeWidth={2}
                   fill="url(#colorVisitors)"
                 />
@@ -141,32 +143,32 @@ export function AnalyticsManager({ stats }: { stats: Stats }) {
         </Card>
 
         {/* By device donut */}
-        <Card className="glass rounded-2xl p-5">
+        <Card className="glass rounded-2xl p-5 min-w-0 overflow-clip">
           <div className="mb-4">
-            <h3 className="font-semibold">Perangkat</h3>
-            <p className="text-xs text-muted-foreground">Distribusi pengunjung</p>
+            <h2 className="font-semibold">Perangkat</h2>
+            <p className="text-xs text-muted-foreground">Proporsi kunjungan</p>
           </div>
           <div className="h-[200px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
-                  data={stats.byDevice}
+                  data={devices}
                   dataKey="value"
-                  nameKey="name"
+                  nameKey="label"
                   cx="50%"
                   cy="50%"
                   innerRadius={50}
                   outerRadius={80}
                   paddingAngle={2}
                 >
-                  {stats.byDevice.map((_, i) => (
-                    <Cell key={i} fill={DEVICE_COLORS[i % DEVICE_COLORS.length]} />
+                  {devices.map((device, i) => (
+                    <Cell aria-label={`${device.label}, ${device.value} kunjungan`} key={i} fill={DEVICE_COLORS[i % DEVICE_COLORS.length]} />
                   ))}
                 </Pie>
                 <Tooltip
                   contentStyle={{
-                    background: "rgba(255,255,255,0.95)",
-                    border: "1px solid #e5e7eb",
+                    background: "var(--card)",
+                    border: "1px solid var(--border)",
                     borderRadius: "0.5rem",
                     fontSize: "0.75rem",
                   }}
@@ -175,7 +177,7 @@ export function AnalyticsManager({ stats }: { stats: Stats }) {
             </ResponsiveContainer>
           </div>
           <div className="space-y-1.5 mt-3">
-            {stats.byDevice.map((d, i) => {
+            {devices.map((d, i) => {
               const Icon = DEVICE_ICONS[d.name] || Monitor;
               const pct = stats.total > 0 ? Math.round((d.value / stats.total) * 100) : 0;
               return (
@@ -183,7 +185,7 @@ export function AnalyticsManager({ stats }: { stats: Stats }) {
                   <div className="flex items-center gap-2">
                     <span className="size-2 rounded-full" style={{ backgroundColor: DEVICE_COLORS[i % DEVICE_COLORS.length] }} />
                     <Icon className="size-3.5 text-muted-foreground" />
-                    <span className="font-medium">{d.name}</span>
+                    <span className="font-medium">{d.label}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-muted-foreground">{formatNumber(d.value)}</span>
@@ -199,10 +201,10 @@ export function AnalyticsManager({ stats }: { stats: Stats }) {
         </Card>
 
         {/* Top pages bar chart */}
-        <Card className="glass rounded-2xl p-5 lg:col-span-2">
+        <Card className="glass rounded-2xl p-5 lg:col-span-2 min-w-0 overflow-clip">
           <div className="mb-4">
-            <h3 className="font-semibold">Halaman Terpopuler</h3>
-            <p className="text-xs text-muted-foreground">Top 10 halaman paling banyak dikunjungi</p>
+            <h2 className="font-semibold">Halaman terpopuler</h2>
+            <p className="text-xs text-muted-foreground">Hingga 10 halaman dengan kunjungan terbanyak</p>
           </div>
           <div className="h-[320px] w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -211,10 +213,10 @@ export function AnalyticsManager({ stats }: { stats: Stats }) {
                 layout="vertical"
                 margin={{ top: 5, right: 20, left: 0, bottom: 5 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" horizontal={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" horizontal={false} />
                 <XAxis
                   type="number"
-                  stroke="#94a3b8"
+                  stroke="var(--muted-foreground)"
                   fontSize={11}
                   tickLine={false}
                   axisLine={false}
@@ -223,16 +225,17 @@ export function AnalyticsManager({ stats }: { stats: Stats }) {
                 <YAxis
                   type="category"
                   dataKey="name"
-                  stroke="#94a3b8"
+                  stroke="var(--muted-foreground)"
                   fontSize={11}
                   tickLine={false}
                   axisLine={false}
                   width={90}
+                  tickFormatter={(path: string) => path.length > 13 ? path.slice(0, 12) + "\u2026" : path}
                 />
                 <Tooltip
                   contentStyle={{
-                    background: "rgba(255,255,255,0.95)",
-                    border: "1px solid #e5e7eb",
+                    background: "var(--card)",
+                    border: "1px solid var(--border)",
                     borderRadius: "0.5rem",
                     fontSize: "0.75rem",
                   }}
@@ -251,9 +254,9 @@ export function AnalyticsManager({ stats }: { stats: Stats }) {
         </Card>
 
         {/* By browser */}
-        <Card className="glass rounded-2xl p-5">
+        <Card className="glass rounded-2xl p-5 min-w-0 overflow-clip">
           <div className="mb-4">
-            <h3 className="font-semibold">Browser</h3>
+            <h2 className="font-semibold">Peramban</h2>
             <p className="text-xs text-muted-foreground">Distribusi per browser</p>
           </div>
           <div className="space-y-3">
@@ -264,7 +267,7 @@ export function AnalyticsManager({ stats }: { stats: Stats }) {
                   <div className="flex items-center justify-between text-sm">
                     <div className="flex items-center gap-2">
                       <Chrome className="size-3.5 text-muted-foreground" />
-                      <span className="font-medium">{b.name}</span>
+                      <span className="font-medium">{browserLabel(b.name)}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="text-muted-foreground">{formatNumber(b.value)}</span>
@@ -299,7 +302,7 @@ export function AnalyticsManager({ stats }: { stats: Stats }) {
             </div>
             <div>
               <p className="text-xs text-muted-foreground">Halaman paling populer</p>
-              <p className="font-semibold">
+              <p className="font-semibold [overflow-wrap:anywhere]">
                 {topPath.name} <span className="text-muted-foreground font-normal">— {formatNumber(topPath.value)} kunjungan</span>
               </p>
             </div>
@@ -320,13 +323,13 @@ function StatCard({
   color: string;
 }) {
   return (
-    <Card className="glass rounded-2xl p-4 flex items-center gap-3">
+    <Card className="glass rounded-2xl p-4 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
       <div className={cn("size-10 rounded-xl flex items-center justify-center", color)}>
         <Icon className="size-5" />
       </div>
       <div className="min-w-0">
         <p className="text-2xl font-bold leading-none">{formatNumber(value)}</p>
-        <p className="text-xs text-muted-foreground mt-1 truncate">{subtitle || label}</p>
+        <p className="text-xs text-muted-foreground mt-1">{label}{subtitle && <span className="block">{subtitle}</span>}</p>
       </div>
     </Card>
   );

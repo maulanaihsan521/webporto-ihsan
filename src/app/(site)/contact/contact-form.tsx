@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
+import { contactLimits, contactSchema, type ContactFormValues } from "@/lib/contact-fields";
+import { BudgetEstimator } from "./budget-estimator";
 import { Loader2, Send, CheckCircle2, AlertCircle, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -14,40 +15,16 @@ import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-const contactSchema = z.object({
-  name: z
-    .string()
-    .min(2, "Nama minimal 2 karakter.")
-    .max(80, "Nama terlalu panjang (maks 80 karakter)."),
-  email: z
-    .string()
-    .min(1, "Email wajib diisi.")
-    .email("Format email tidak valid."),
-  phone: z
-    .string()
-    .max(32, "Nomor telepon terlalu panjang.")
-    .optional()
-    .or(z.literal("")),
-  subject: z
-    .string()
-    .max(120, "Subjek terlalu panjang (maks 120 karakter).")
-    .optional()
-    .or(z.literal("")),
-  message: z
-    .string()
-    .min(10, "Pesan minimal 10 karakter.")
-    .max(5000, "Pesan terlalu panjang (maks 5000 karakter)."),
-});
-
-type ContactFormValues = z.infer<typeof contactSchema>;
-
-export function ContactForm() {
+export function ContactForm({ children, prices }: { children: React.ReactNode; prices?: Record<string, string> }) {
+  const [lastEstimate, setLastEstimate] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState("");
 
   const {
     register,
     handleSubmit,
     reset,
+    getValues,
     setValue,
     formState: { errors, isSubmitting },
   } = useForm<ContactFormValues>({
@@ -61,16 +38,17 @@ export function ContactForm() {
     },
   });
 
-  // Prefill subjek dari query param ?layanan=... — dipakai tombol CTA
-  // "Pelajari lebih lanjut" di kartu layanan (/services) supaya user
-  // tidak perlu mengetik ulang konteks layanan yang diminati.
-  // Dibaca via window.location (client-side) agar halaman tetap
-  // static-rendered tanpa perlu Suspense boundary seperti useSearchParams.
+  // Preserve the context of links from the service cards or CV request.
   useEffect(() => {
     try {
-      const layanan = new URLSearchParams(window.location.search).get("layanan");
+      const params = new URLSearchParams(window.location.search);
+      const layanan = params.get("layanan");
+      if (params.get("topik") === "cv") {
+        setValue("subject", "Permintaan CV", { shouldDirty: true });
+        return;
+      }
       if (layanan?.trim()) {
-        const subject = `Permintaan penawaran: ${layanan.trim()}`.slice(0, 120);
+        const subject = `Permintaan penawaran: ${layanan.trim()}`.slice(0, contactLimits.subject);
         setValue("subject", subject, { shouldDirty: true });
       }
     } catch {
@@ -78,7 +56,29 @@ export function ContactForm() {
     }
   }, [setValue]);
 
+  function addEstimate(summary: string) {
+    const message = getValues("message").trimEnd();
+    const brief = lastEstimate && message.endsWith(lastEstimate)
+      ? message.slice(0, -lastEstimate.length).trimEnd()
+      : message;
+    const next = [brief, summary].filter(Boolean).join("\n\n");
+    if (next.length > contactLimits.message) {
+      toast.error("Pesan akan melebihi 5.000 karakter. Persingkat dulu agar estimasi bisa ditambahkan.");
+      return;
+    }
+    setSubmitted(false);
+    if (!getValues("subject")?.trim()) setValue("subject", "Konsultasi anggaran proyek");
+    setValue("message", next, { shouldDirty: true, shouldValidate: true });
+    setLastEstimate(summary);
+    requestAnimationFrame(() => {
+      const field = document.getElementById("c-message");
+      field?.focus({ preventScroll: true });
+      field?.scrollIntoView({ block: "center" });
+    });
+  }
+
   const onSubmit = async (values: ContactFormValues) => {
+    setError("");
     try {
       const res = await fetch("/api/contact", {
         method: "POST",
@@ -98,55 +98,52 @@ export function ContactForm() {
       };
 
       if (!res.ok || !data.ok) {
-        const msg =
-          data.error ?? "Gagal mengirim pesan. Silakan coba lagi beberapa saat.";
-        toast.error(msg);
+        if (res.status === 429) setError("Pesan sudah mencapai batas pengiriman. Coba lagi nanti atau gunakan email.");
+        else if (res.status === 403) setError("Pesan tidak dapat diproses. Coba ubah teks atau hubungi aku lewat email.");
+        else setError(data.error ?? "Gagal mengirim pesan. Silakan coba lagi beberapa saat.");
         return;
       }
 
-      toast.success("Pesan berhasil terkirim! Saya akan segera membalas.");
+      toast.success("Pesan terkirim!");
       setSubmitted(true);
+      setLastEstimate("");
       reset();
     } catch {
-      toast.error("Terjadi kesalahan jaringan. Silakan coba lagi.");
+      setError("Koneksi terputus. Coba kirim lagi atau hubungi aku lewat email.");
     }
   };
 
-  // Success state — full form swap
-  if (submitted) {
-    return (
-      <Card className="glass-strong relative overflow-hidden p-4 text-center sm:p-10">
-        <div className="mesh-bg opacity-40" aria-hidden />
-        <div className="relative z-10 flex flex-col items-center">
-          <div className="mb-5 flex size-16 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 ring-4 ring-emerald-500/10">
-            <CheckCircle2 className="size-9" />
-          </div>
-          <h2 className="text-2xl font-bold">Pesan Terkirim!</h2>
-          <p className="mt-2 max-w-md text-sm text-muted-foreground">
-            Terima kasih telah menghubungi saya. Pesan Anda telah saya terima dan akan
-            saya balas dalam 1x24 jam melalui email.
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            className="mt-6 gap-1.5 rounded-full"
-            onClick={() => setSubmitted(false)}
-          >
-            <RotateCcw className="size-3.5" />
-            Kirim Pesan Lain
-          </Button>
+  const confirmation = (
+    <Card className="glass-strong relative overflow-hidden p-4 text-center sm:p-10">
+      <div className="mesh-bg opacity-40" aria-hidden />
+      <div className="relative z-10 flex flex-col items-center">
+        <div className="mb-5 flex size-16 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-800 dark:text-emerald-400 ring-4 ring-emerald-500/10">
+          <CheckCircle2 className="size-9" />
         </div>
-      </Card>
-    );
-  }
+        <h2 role="status" className="text-2xl font-bold">Pesan terkirim!</h2>
+        <p className="mt-2 max-w-md text-sm text-muted-foreground">
+          Terima kasih sudah menghubungiku. Aku akan membalas lewat email yang kamu cantumkan.
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          className="mt-6 gap-1.5 rounded-full"
+          onClick={() => setSubmitted(false)}
+        >
+          <RotateCcw className="size-3.5" />
+          Kirim pesan lain
+        </Button>
+      </div>
+    </Card>
+  );
 
-  return (
-    <Card className="glass-strong relative overflow-hidden p-6 sm:p-8">
+  const form = (
+    <Card id="pesan" className="glass-strong relative overflow-hidden p-6 sm:p-8">
       <div className="relative z-10">
         <div className="mb-6">
-          <h2 className="text-xl font-bold sm:text-2xl">Kirim Pesan</h2>
+          <h2 className="text-xl font-bold sm:text-2xl">Kirim pesan</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Isi formulir di bawah ini dan saya akan menghubungi Anda kembali.
+            Kolom bertanda bintang wajib diisi.
           </p>
         </div>
 
@@ -156,19 +153,19 @@ export function ContactForm() {
           noValidate
           aria-label="Formulir kontak"
         >
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             {/* Name */}
             <div className="space-y-1.5">
               <Label htmlFor="c-name" className="text-xs font-medium">
-                Nama <span className="text-rose-500">*</span>
+                Nama <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="c-name"
                 type="text"
-                placeholder="Nama lengkap Anda"
+                placeholder="Nama lengkap"
                 autoComplete="name"
                 disabled={isSubmitting}
-                maxLength={80}
+                maxLength={contactLimits.name}
                 aria-invalid={!!errors.name}
                 className={cn(
                   "h-11",
@@ -177,7 +174,7 @@ export function ContactForm() {
                 {...register("name")}
               />
               {errors.name && (
-                <p role="alert" className="flex items-center gap-1 text-[11px] text-rose-500">
+                <p role="alert" className="flex items-center gap-1 text-xs text-destructive">
                   <AlertCircle className="size-3" />
                   {errors.name.message}
                 </p>
@@ -187,7 +184,7 @@ export function ContactForm() {
             {/* Email */}
             <div className="space-y-1.5">
               <Label htmlFor="c-email" className="text-xs font-medium">
-                Email <span className="text-rose-500">*</span>
+                Email <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="c-email"
@@ -195,7 +192,7 @@ export function ContactForm() {
                 placeholder="email@contoh.com"
                 autoComplete="email"
                 disabled={isSubmitting}
-                maxLength={254}
+                maxLength={contactLimits.email}
                 aria-invalid={!!errors.email}
                 className={cn(
                   "h-11",
@@ -204,7 +201,7 @@ export function ContactForm() {
                 {...register("email")}
               />
               {errors.email && (
-                <p role="alert" className="flex items-center gap-1 text-[11px] text-rose-500">
+                <p role="alert" className="flex items-center gap-1 text-xs text-destructive">
                   <AlertCircle className="size-3" />
                   {errors.email.message}
                 </p>
@@ -212,7 +209,7 @@ export function ContactForm() {
             </div>
           </div>
 
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             {/* Phone */}
             <div className="space-y-1.5">
               <Label htmlFor="c-phone" className="text-xs font-medium">
@@ -224,7 +221,7 @@ export function ContactForm() {
                 placeholder="+62 812 3456 7890"
                 autoComplete="tel"
                 disabled={isSubmitting}
-                maxLength={32}
+                maxLength={contactLimits.phone}
                 aria-invalid={!!errors.phone}
                 className={cn(
                   "h-11",
@@ -233,7 +230,7 @@ export function ContactForm() {
                 {...register("phone")}
               />
               {errors.phone && (
-                <p role="alert" className="flex items-center gap-1 text-[11px] text-rose-500">
+                <p role="alert" className="flex items-center gap-1 text-xs text-destructive">
                   <AlertCircle className="size-3" />
                   {errors.phone.message}
                 </p>
@@ -248,9 +245,9 @@ export function ContactForm() {
               <Input
                 id="c-subject"
                 type="text"
-                placeholder="Topik pertanyaan Anda"
+                placeholder="Tentang apa?"
                 disabled={isSubmitting}
-                maxLength={120}
+                maxLength={contactLimits.subject}
                 aria-invalid={!!errors.subject}
                 className={cn(
                   "h-11",
@@ -259,7 +256,7 @@ export function ContactForm() {
                 {...register("subject")}
               />
               {errors.subject && (
-                <p role="alert" className="flex items-center gap-1 text-[11px] text-rose-500">
+                <p role="alert" className="flex items-center gap-1 text-xs text-destructive">
                   <AlertCircle className="size-3" />
                   {errors.subject.message}
                 </p>
@@ -270,13 +267,13 @@ export function ContactForm() {
           {/* Message */}
           <div className="space-y-1.5">
             <Label htmlFor="c-message" className="text-xs font-medium">
-              Pesan <span className="text-rose-500">*</span>
+              Pesan <span className="text-destructive">*</span>
             </Label>
             <Textarea
               id="c-message"
-              placeholder="Tulis pesan Anda di sini (minimal 10 karakter)..."
+              placeholder="Apa yang ingin kamu buat?"
               disabled={isSubmitting}
-              maxLength={5000}
+              maxLength={contactLimits.message}
               rows={6}
               aria-invalid={!!errors.message}
               className={cn(
@@ -285,24 +282,25 @@ export function ContactForm() {
               )}
               {...register("message")}
             />
-            <div className="flex items-center justify-between text-[11px]">
+            <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
               {errors.message ? (
-                <p role="alert" className="flex items-center gap-1 text-rose-500">
+                <p role="alert" className="flex items-center gap-1 text-destructive">
                   <AlertCircle className="size-3" />
                   {errors.message.message}
                 </p>
               ) : (
                 <span className="text-muted-foreground">
-                  Saya akan membalas dalam 1x24 jam.
+                  Aku membalas lewat email.
                 </span>
               )}
               <span className="text-muted-foreground">
-                Min. 10 karakter
+                10–5.000 karakter
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 pt-1">
+          {error && <p className="text-destructive text-sm" role="alert">{error}</p>}
+          <div className="flex flex-col items-start sm:flex-row sm:items-center gap-3 pt-1">
             <Button
               type="submit"
               disabled={isSubmitting}
@@ -314,21 +312,32 @@ export function ContactForm() {
               ) : (
                 <Send className="size-4" />
               )}
-              {isSubmitting ? "Mengirim..." : "Kirim Pesan"}
+              {isSubmitting ? "Mengirim..." : "Kirim pesan"}
             </Button>
-            <p className="text-[11px] text-muted-foreground">
-              Dengan mengirim, Anda menyetujui{" "}
+            <p className="text-xs text-muted-foreground">
+              Dengan mengirim, kamu menyetujui{" "}
               <Link
-                href="/privacy-policy"
+                href="/privacy-policy" prefetch={false}
                 className="font-medium text-primary hover:underline"
               >
                 kebijakan privasi
-              </Link>{" "}
-              kami.
+              </Link>.
             </p>
           </div>
         </form>
       </div>
     </Card>
+  );
+
+  return (
+    <>
+      <div className="contact-grid">
+        {children}
+        <div id="contact-form" className="scroll-mt-24">
+          {submitted ? confirmation : form}
+        </div>
+      </div>
+      {prices && <BudgetEstimator prices={prices} onApply={addEstimate} disabled={isSubmitting} />}
+    </>
   );
 }

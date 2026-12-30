@@ -221,7 +221,7 @@ export function BackupManager({
                 <div className={cn("size-8 rounded-lg flex items-center justify-center", group.color)}>
                   <group.icon className="size-4" />
                 </div>
-                <h3 className="font-semibold">{group.label}</h3>
+                <h2 className="font-semibold">{group.label}</h2>
               </div>
               <div className="space-y-2">
                 {group.items.map((item) => (
@@ -245,7 +245,7 @@ export function BackupManager({
             <Download className="size-5" />
           </div>
           <div>
-            <h3 className="font-semibold mb-1">Cara Export Data</h3>
+            <h2 className="font-semibold mb-1">Cara mengekspor data</h2>
             <p className="text-sm text-muted-foreground mb-2">
               Klik tombol <b>Export Data (JSON)</b> di kanan atas untuk mengunduh seluruh data CMS dalam format JSON.
               File berisi semua tabel database beserta relasinya.
@@ -272,8 +272,8 @@ export function BackupManager({
             <AlertTriangle className="size-5" />
           </div>
           <div className="flex-1">
-            <h3 className="font-semibold mb-1 text-rose-700">Danger Zone</h3>
-            <p className="text-sm text-rose-600/80 mb-3">
+            <h2 className="font-semibold mb-1 text-rose-800 dark:text-rose-300">Operasi berisiko</h2>
+            <p className="text-sm text-foreground mb-3">
               Operasi berikut bersifat destruktif dan tidak dapat dibatalkan. Selalu buat backup sebelum melanjutkan.
             </p>
             <div className="flex flex-col sm:flex-row gap-2">
@@ -284,7 +284,7 @@ export function BackupManager({
               >
                 <AlertTriangle className="size-4" /> Reset Database
               </Button>
-              <p className="text-xs text-rose-600/70 self-center">
+              <p className="text-xs text-foreground self-center">
                 Reset database dinonaktifkan untuk keamanan. Gunakan <code className="px-1 py-0.5 rounded bg-rose-500/10">bun run db:reset</code> via terminal.
               </p>
             </div>

@@ -70,9 +70,9 @@ export function startOfJakartaDay(offsetDays = 0): Date {
   return new Date(midnightWallMs - JAKARTA_OFFSET_MS);
 }
 
-export function timeAgo(date: Date | string): string {
+export function timeAgo(date: Date | string, now = Date.now()): string {
   const d = typeof date === "string" ? new Date(date) : date;
-  const seconds = Math.floor((Date.now() - d.getTime()) / 1000);
+  const seconds = Math.floor((now - d.getTime()) / 1000);
   const intervals: [number, string][] = [
     [31536000, "tahun"],
     [2592000, "bulan"],

@@ -1,30 +1,36 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
+import { useAnalyticsConsent } from "./cookie-consent";
 
 export function VisitorTracker() {
   const pathname = usePathname();
+  const consent = useAnalyticsConsent();
+  const last = useRef<string | null>(null);
 
   useEffect(() => {
-    let sessionId = sessionStorage.getItem("session_id");
-    if (!sessionId) {
-      sessionId = Math.random().toString(36).slice(2) + Date.now().toString(36);
-      sessionStorage.setItem("session_id", sessionId);
+    if (!consent) return;
+    if (consent !== "accepted") {
+      try { sessionStorage.removeItem("session_id"); } catch { /* storage unavailable */ }
+      last.current = null;
+      return;
     }
+    if (last.current === pathname) return;
+    let sessionId: string;
+    try {
+      sessionId = sessionStorage.getItem("session_id") || crypto.randomUUID();
+      sessionStorage.setItem("session_id", sessionId);
+    } catch { return; }
+    last.current = pathname;
+    const referrer = document.referrer ? new URL(document.referrer).origin : null;
     fetch("/api/track", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        path: pathname,
-        referrer: document.referrer || null,
-        sessionId,
-      }),
-      // keepalive: request analytics tetap terkirim walau user langsung
-      // tutup pindah halaman/tab (sebelumnya tracking hilang saat unload).
+      body: JSON.stringify({ path: pathname, referrer, sessionId }),
       keepalive: true,
     }).catch(() => {});
-  }, [pathname]);
+  }, [consent, pathname]);
 
   return null;
 }

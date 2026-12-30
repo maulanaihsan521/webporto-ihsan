@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import { MessageSquare,
   Reply,
   RefreshCw,
@@ -10,7 +9,8 @@ import { MessageSquare,
   ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { cn, getInitials, timeAgo } from "@/lib/utils";
+import { cn, getInitials } from "@/lib/utils";
+import { RelativeTime } from "@/components/relative-time";
 import { CommentForm } from "./comment-form";
 
 // ===== Types =====
@@ -155,35 +155,9 @@ export function CommentsSection({ postId, initialComments }: CommentsSectionProp
 
       {/* Comments list */}
       <div className="space-y-6">
-        <AnimatePresence initial={false} mode="popLayout">
-          {comments.length === 0 ? (
-            <motion.div
-              key="empty"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-            >
-              <EmptyComments />
-            </motion.div>
-          ) : (
-            comments.map((c) => (
-              <motion.div
-                key={c.id}
-                layout
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.3, ease: "easeOut" }}
-              >
-                <CommentCard
-                  comment={c}
-                  postId={postId}
-                  onReplySubmitted={handleRefresh}
-                />
-              </motion.div>
-            ))
-          )}
-        </AnimatePresence>
+        {comments.length === 0 ? <EmptyComments /> : comments.map(c => (
+          <CommentCard key={c.id} comment={c} postId={postId} onReplySubmitted={handleRefresh} />
+        ))}
       </div>
     </section>
   );
@@ -208,8 +182,8 @@ function CommentCard({
           {/* Header */}
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-semibold text-foreground">{comment.name}</span>
-            <span className="text-xs text-muted-foreground" title={new Date(comment.createdAt).toLocaleString("id-ID")}>
-              {timeAgo(comment.createdAt)}
+            <span className="text-xs text-muted-foreground">
+              <RelativeTime date={comment.createdAt} />
             </span>
           </div>
 
@@ -262,9 +236,8 @@ function CommentCard({
                       <span className="text-sm font-semibold text-foreground">{r.name}</span>
                       <span
                         className="text-xs text-muted-foreground"
-                        title={new Date(r.createdAt).toLocaleString("id-ID")}
                       >
-                        {timeAgo(r.createdAt)}
+                        <RelativeTime date={r.createdAt} />
                       </span>
                     </div>
                     <div className="mt-1.5 whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground/90">

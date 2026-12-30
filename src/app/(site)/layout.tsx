@@ -3,7 +3,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { MobileBottomNav } from "@/components/mobile-bottom-nav";
 import { CookieConsent } from "@/components/cookie-consent";
 import { VisitorTracker } from "@/components/visitor-tracker";
-import { SiteAmbience } from "@/components/site-ambience";
+
 import { getSettings, isMarketEnabled } from "@/lib/settings";
 
 // ISR (PERF FIX 2026-12-03): HAPUS force-dynamic — sebelumnya SEMUA halaman
@@ -25,10 +25,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   const settings = await getSettings();
   const marketEnabled = isMarketEnabled(settings);
   return (
-    <div className="relative min-h-screen flex flex-col">
-      {/* Dekorasi latar light & dark — wave/blob/dot-grid di belakang konten (z -10) */}
-      <SiteAmbience />
-      <SiteHeader marketEnabled={marketEnabled} />
+    <div className="site relative min-h-screen flex flex-col">
       {/* A11Y (Task 12): skip link — user keyboard langsung lompat ke konten
           tanpa harus men-tab seluruh navbar (situs header fixed). */}
       <a
@@ -37,10 +34,11 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       >
         Langsung ke konten utama
       </a>
-      <main id="konten-utama" className="flex-1 pt-20 pb-20 lg:pb-0">{children}</main>
+      <SiteHeader marketEnabled={marketEnabled} />
+      <main id="konten-utama" tabIndex={-1} className="flex-1 pt-20">{children}</main>
+      <CookieConsent />
       <SiteFooter />
       <MobileBottomNav />
-      <CookieConsent />
       <VisitorTracker />
     </div>
   );

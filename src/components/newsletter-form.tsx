@@ -47,35 +47,37 @@ export function NewsletterForm() {
 
   if (done) {
     return (
-      <div className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-sm font-medium" role="status">
+      <div className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 text-sm font-medium" role="status">
         <CheckCircle2 className="size-4" />
-        Terima kasih! Cek email Anda untuk konfirmasi.
+        Terima kasih sudah berlangganan!
       </div>
     );
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-2 max-w-md mx-auto">
+    <form onSubmit={submit} className="flex flex-col gap-2 max-w-md w-full mx-auto">
       <div className="flex flex-col sm:flex-row gap-3">
         <Input
           type="email"
+          autoComplete="email"
+          aria-label="Email untuk berlangganan"
           value={email}
           onChange={(e) => {
             setEmail(e.target.value);
             if (error) setError(null);
           }}
-          placeholder="email@anda.com"
+          placeholder="nama@email.com"
           required
           aria-invalid={!!error}
           aria-describedby={error ? "newsletter-error" : undefined}
           className="rounded-xl h-12 flex-1"
         />
-        <Button type="submit" disabled={loading} className="rounded-xl h-12 px-6 shadow-lg shadow-primary/30">
+        <Button type="submit" disabled={loading} className="rounded-xl h-12 px-6 ">
           {loading ? <Loader2 className="size-4 animate-spin" /> : <><Mail className="size-4" /> Langganan</>}
         </Button>
       </div>
       {error && (
-        <p id="newsletter-error" role="alert" className="flex items-center gap-1 text-[11px] text-rose-500">
+        <p id="newsletter-error" role="alert" className="flex items-center gap-1 text-sm text-destructive">
           <AlertCircle className="size-3" />
           {error}
         </p>

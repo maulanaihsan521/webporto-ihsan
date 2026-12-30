@@ -1,0 +1,67 @@
+.studio-heading > * { max-width: 100%; flex-wrap: wrap; }
+.studio-heading > :first-child { flex-wrap: nowrap; }
+.studio-table-wrap {
+  overflow-x: auto; border: 1px solid var(--border); background: var(--card);
+  border-radius: 18px; scrollbar-width: thin; scrollbar-color: var(--muted-foreground) transparent;
+}
+.studio-dataset td > div { max-width: 36ch; }
+.studio-dataset td.studio-row-actions > div { max-width: none; }
+.studio-dataset th button { min-height: 28px; }
+.studio-cell-label, .studio-sort { display: none; }
+.studio-table-wrap td { min-width: 6.25rem; }
+.studio-table-wrap td:has(.truncate) { min-width: 10rem; }
+.studio-table-wrap td .truncate { max-width: min(28ch, 100%); }
+.studio-table-wrap tr:focus-within { background: var(--accent); }
+.admin-shell .studio-dataset [data-slot="button"] { min-width: 34px; min-height: 34px; }
+.admin-shell [data-slot="badge"], .studio-sidebar [data-slot="badge"] { font-weight: 600; }
+.admin-shell .studio-row-actions [data-slot="button"] { border-radius: 10px; }
+.admin-shell [data-slot="tabs-trigger"] { height: auto; min-height: 40px; }
+.admin-shell header [data-slot="button"] { min-height: 40px; min-width: 40px; }
+
+/* Foreground tokens stay legible on tinted status chips in both themes. */
+:is(.studio-sidebar,.admin-shell) :is([data-slot="badge"],span)[class*="text-"]:is([class*="text-amber-"],[class*="text-orange-"]) { color: #87420b; }
+:is(.studio-sidebar,.admin-shell) :is([data-slot="badge"],span)[class*="text-"]:is([class*="text-emerald-"],[class*="text-green-"],[class*="text-teal-"]) { color: #075d48; }
+:is(.studio-sidebar,.admin-shell) :is([data-slot="badge"],span)[class*="text-"]:is([class*="text-red-"],[class*="text-rose-"],[class*="text-pink-"]) { color: #a11b39; }
+.admin-shell [data-slot="badge"]:is([class*="text-violet-"],[class*="text-purple-"],[class*="text-indigo-"]) { color: #573797; }
+.admin-shell [data-slot="badge"]:is([class*="text-blue-"],[class*="text-cyan-"],[class*="text-sky-"]) { color: #0f518d; }
+.dark :is(.studio-sidebar,.admin-shell) :is([data-slot="badge"],span):is([class*="text-amber-"],[class*="text-orange-"]) { color: #ffcc7d; }
+.dark :is(.studio-sidebar,.admin-shell) :is([data-slot="badge"],span):is([class*="text-emerald-"],[class*="text-green-"],[class*="text-teal-"]) { color: #7ae4c3; }
+.dark :is(.studio-sidebar,.admin-shell) :is([data-slot="badge"],span):is([class*="text-red-"],[class*="text-rose-"],[class*="text-pink-"]) { color: #ff93aa; }
+.dark .admin-shell [data-slot="badge"]:is([class*="text-violet-"],[class*="text-purple-"],[class*="text-indigo-"]) { color: #c4b6ff; }
+.dark .admin-shell [data-slot="badge"]:is([class*="text-blue-"],[class*="text-cyan-"],[class*="text-sky-"]) { color: #94d3ff; }
+
+@media (max-width: 767px) {
+  .studio-table-wrap { border: 0; background: none; border-radius: 0; overflow: visible; }
+  .studio-table-wrap :is(table,tbody) { display: block; }
+  .studio-table-wrap thead { display: none; }
+  .studio-table-wrap tbody tr {
+    display: grid; gap: 10px; margin-bottom: 12px; padding: 16px;
+    border: 1px solid var(--border); border-radius: 18px; background: var(--card);
+  }
+  .studio-table-wrap tbody tr td {
+    display: grid; grid-template-columns: minmax(70px, 30%) minmax(0, 1fr);
+    width: 100%; padding: 0; align-items: center; gap: 12px; min-width: 0;
+  }
+  .studio-dataset td > div { max-width: none; }
+  .studio-table-wrap td .truncate { white-space: normal; max-width: 100%; overflow-wrap: anywhere; }
+  .studio-table-wrap tbody tr .studio-row-actions {
+    display: block; border-top: 1px solid var(--border); padding-top: 8px; margin-top: 4px;
+  }
+  .studio-cell-label { display: block; color: var(--muted-foreground); font-size: .82rem; }
+  .studio-sort {
+    display: block; height: 40px; max-width: 44%; padding: 0 10px; border-radius: 12px;
+    background: var(--card); border: 1px solid var(--input);
+  }
+  .admin-shell .studio-dataset [data-slot="button"] { min-width: 40px; min-height: 40px; }
+  .studio-dataset input { height: 40px; }
+  .admin-shell :is(.studio-totals,.studio-stats,.studio-shortcuts) [data-slot="card"] {
+    padding: 14px; gap: 8px; min-width: 0;
+  }
+  .admin-shell .studio-totals [data-slot="card"] { padding: 10px; }
+  .studio-totals .text-3xl, .studio-stats .text-3xl { font-size: 1.5rem; line-height: 1.1; margin: 0; }
+  .studio-totals .size-10 { display: none; }
+  .studio-stats .size-10 { width: 30px; height: 30px; }
+  .studio-shortcuts a { min-width: 0; }
+  .admin-shell main [data-slot="tabs-list"] { max-width: 100%; }
+  .admin-shell main [data-slot="tabs-trigger"] { white-space: normal; min-width: 0; }
+}

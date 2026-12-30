@@ -1,202 +1,110 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import { motion } from "framer-motion";
-import { Calculator, Briefcase, Camera, Video, Code2, TrendingUp, Clock, CheckCircle2, ArrowRight } from "lucide-react";
-import { Card } from "@/components/ui/card";
+import { useState } from "react";
+import { ArrowUp, Briefcase, Camera, Check, Code2, TrendingUp, Video, Scissors } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
+import { formatCurrency } from "@/lib/utils";
 
-interface Service {
-  id: string;
-  label: string;
-  icon: any;
-  basePrice: number;
-  unit: string;
-}
-
-// Default prices — can be overridden via settings (price_* keys)
-const DEFAULT_SERVICES: Service[] = [
-  { id: "digital-marketing", label: "Digital Marketing", icon: TrendingUp, basePrice: 5000000, unit: "kampanye" },
-  { id: "social-media", label: "Social Media Management", icon: Briefcase, basePrice: 3000000, unit: "bulan" },
-  { id: "photography", label: "Photography", icon: Camera, basePrice: 1500000, unit: "sesi" },
-  { id: "videography", label: "Videography", icon: Video, basePrice: 5000000, unit: "proyek" },
-  { id: "video-editing", label: "Video Editing", icon: Video, basePrice: 2000000, unit: "video" },
-  { id: "web-development", label: "Website Development", icon: Code2, basePrice: 8000000, unit: "proyek" },
+const services = [
+  { id: "digital-marketing", label: "Pemasaran digital", icon: TrendingUp, price: 5000000, unit: "kampanye" },
+  { id: "social-media", label: "Pengelolaan media sosial", icon: Briefcase, price: 3000000, unit: "bulan" },
+  { id: "photography", label: "Fotografi", icon: Camera, price: 1500000, unit: "sesi" },
+  { id: "videography", label: "Produksi video", icon: Video, price: 5000000, unit: "proyek" },
+  { id: "video-editing", label: "Penyuntingan video", icon: Scissors, price: 2000000, unit: "video" },
+  { id: "web-development", label: "Pembuatan website", icon: Code2, price: 8000000, unit: "proyek" },
 ];
 
-const COMPLEXITY = [
-  { id: "basic", label: "Basic", multiplier: 1, desc: "Standar, scope jelas" },
-  { id: "standard", label: "Standard", multiplier: 1.5, desc: "Custom + revisi" },
-  { id: "premium", label: "Premium", multiplier: 2.5, desc: "Kompleks, deadline ketat" },
+const scopes = [
+  { label: "Dasar", multiplier: 1, note: "Kebutuhan sederhana" },
+  { label: "Standar", multiplier: 1.5, note: "Penyesuaian dan revisi" },
+  { label: "Premium", multiplier: 2.5, note: "Kebutuhan kompleks" },
 ];
 
-const TIMELINE = [
-  { id: "normal", label: "Normal (2-4 minggu)", multiplier: 1 },
-  { id: "express", label: "Express (1-2 minggu)", multiplier: 1.3 },
-  { id: "rush", label: "Rush (< 1 minggu)", multiplier: 1.6 },
+const schedules = [
+  { label: "2–4 minggu", multiplier: 1 },
+  { label: "1–2 minggu", multiplier: 1.3 },
+  { label: "Kurang dari 1 minggu", multiplier: 1.6 },
 ];
 
-interface BudgetEstimatorProps {
-  prices?: Record<string, string>;
-}
+type Props = {
+  prices: Record<string, string>;
+  onApply: (summary: string) => void;
+  disabled: boolean;
+};
 
-export function BudgetEstimator({ prices = {} }: BudgetEstimatorProps) {
-  // Build services with prices from settings, fallback to defaults
-  const SERVICES = DEFAULT_SERVICES.map((s) => {
-    const priceVal = prices[`price_${s.id}`];
-    const parsed = priceVal ? Number(priceVal) : NaN;
-    return {
-      ...s,
-      basePrice: !isNaN(parsed) && parsed > 0 ? parsed : s.basePrice,
-    };
+export function BudgetEstimator({ prices, onApply, disabled }: Props) {
+  const [selected, setSelected] = useState(["digital-marketing"]);
+  const [scope, setScope] = useState(scopes[1]);
+  const [schedule, setSchedule] = useState(schedules[0]);
+  const choices = services.map(service => {
+    const price = Number(prices["price_" + service.id]);
+    return Number.isFinite(price) && price > 0 ? { ...service, price } : service;
   });
+  const picked = choices.filter(service => selected.includes(service.id));
+  const total = picked.reduce((sum, service) => sum + service.price, 0);
+  const raw = total * scope.multiplier * schedule.multiplier;
+  const estimate = formatCurrency(raw < 100000 ? Math.round(raw) : Math.round(raw / 100000) * 100000);
 
-  const [selected, setSelected] = useState<string[]>(["digital-marketing"]);
-  const [complexity, setComplexity] = useState("standard");
-  const [timeline, setTimeline] = useState("normal");
+  function toggle(id: string) {
+    setSelected(ids => ids.includes(id) ? ids.filter(value => value !== id) : [...ids, id]);
+  }
 
-  const toggleService = (id: string) => {
-    setSelected((prev) =>
-      prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]
-    );
-  };
-
-  const estimate = useMemo(() => {
-    const baseTotal = selected.reduce((sum, id) => {
-      const svc = SERVICES.find((s) => s.id === id);
-      return sum + (svc?.basePrice || 0);
-    }, 0);
-    const cMult = COMPLEXITY.find((c) => c.id === complexity)?.multiplier || 1;
-    const tMult = TIMELINE.find((t) => t.id === timeline)?.multiplier || 1;
-    return Math.round((baseTotal * cMult * tMult) / 100000) * 100000;
-  }, [selected, complexity, timeline]);
-
-  const formatPrice = (n: number) => {
-    if (isNaN(n) || n === undefined || n === null) return "Rp 0";
-    return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(n);
-  };
+  function apply() {
+    onApply([
+      "Aku ingin mendiskusikan proyek berikut.",
+      picked.map(service => service.label).join(", ") + ".",
+      "Paket " + scope.label + " dengan waktu pengerjaan " + schedule.label.toLowerCase() + ".",
+      "Perkiraan biaya dari website sekitar " + estimate + ".",
+    ].join("\n"));
+  }
 
   return (
-    <Card className="relative overflow-hidden rounded-3xl glass-strong p-6 sm:p-8">
-      <div className="absolute -top-12 -right-12 size-48 rounded-full bg-primary/10 blur-3xl" />
-      <div className="relative z-10">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="size-11 rounded-2xl bg-primary/15 flex items-center justify-center text-primary">
-            <Calculator className="size-5" />
-          </div>
-          <div>
-            <h3 className="text-xl font-bold tracking-tight">Estimasi Budget Proyek</h3>
-            <p className="text-sm text-muted-foreground">Pilih layanan untuk estimasi harga</p>
-          </div>
+    <section id="anggaran" className="estimate" aria-labelledby="estimate-heading">
+      <h2 id="estimate-heading">Perkirakan biaya proyek</h2>
+      <p>Pilih satu atau beberapa layanan. Angka ini perkiraan awal, biaya akhir kita sepakati setelah membahas detail proyek.</p>
+      <fieldset>
+        <legend>Layanan dan harga dasar</legend>
+        <div className="estimate-options">
+          {choices.map(({ id, label, price, unit, icon: Icon }) => (
+            <button key={id} type="button" aria-pressed={selected.includes(id)} onClick={() => toggle(id)}>
+              <Icon size={18} />
+              <span>{label}</span>
+              <small>{formatCurrency(price)} per {unit}</small>
+              {selected.includes(id) && <Check size={18} className="absolute top-4 right-4" />}
+            </button>
+          ))}
         </div>
-
-        {/* Service selection */}
-        <div className="mb-6">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Pilih Layanan</p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            {SERVICES.map((svc) => {
-              const active = selected.includes(svc.id);
-              return (
-                <button
-                  key={svc.id}
-                  onClick={() => toggleService(svc.id)}
-                  className={cn(
-                    "relative flex flex-col items-start gap-2 p-3 rounded-xl border text-left transition-all",
-                    active
-                      ? "border-primary bg-primary/10 text-primary"
-                      : "border-border hover:border-primary/40 hover:bg-accent/50"
-                  )}
-                >
-                  <svc.icon className="size-5" />
-                  <span className="text-xs font-medium leading-tight">{svc.label}</span>
-                  {active && (
-                    <CheckCircle2 className="absolute top-2 right-2 size-3.5 text-primary" />
-                  )}
-                </button>
-              );
-            })}
-          </div>
+      </fieldset>
+      <fieldset>
+        <legend>Lingkup proyek</legend>
+        <div className="estimate-options">
+          {scopes.map(item => (
+            <button key={item.label} type="button" aria-pressed={scope === item} onClick={() => setScope(item)}>
+              <span>{item.label}</span>
+              <small>{item.note}</small>
+            </button>
+          ))}
         </div>
-
-        {/* Complexity */}
-        <div className="mb-6">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Tingkat Kompleksitas</p>
-          <div className="grid grid-cols-3 gap-2">
-            {COMPLEXITY.map((c) => (
-              <button
-                key={c.id}
-                onClick={() => setComplexity(c.id)}
-                className={cn(
-                  "p-3 rounded-xl border text-left transition-all",
-                  complexity === c.id
-                    ? "border-primary bg-primary/10"
-                    : "border-border hover:border-primary/40 hover:bg-accent/50"
-                )}
-              >
-                <p className="text-sm font-semibold">{c.label}</p>
-                <p className="text-[10px] text-muted-foreground mt-0.5">{c.desc}</p>
-              </button>
-            ))}
-          </div>
+      </fieldset>
+      <fieldset>
+        <legend>Waktu pengerjaan</legend>
+        <div className="estimate-options">
+          {schedules.map(item => (
+            <button key={item.label} type="button" aria-pressed={schedule === item} onClick={() => setSchedule(item)}>
+              {item.label}
+            </button>
+          ))}
         </div>
-
-        {/* Timeline */}
-        <div className="mb-6">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-1">
-            <Clock className="size-3" /> Timeline
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            {TIMELINE.map((t) => (
-              <button
-                key={t.id}
-                onClick={() => setTimeline(t.id)}
-                className={cn(
-                  "p-3 rounded-xl border text-left transition-all text-sm font-medium",
-                  timeline === t.id
-                    ? "border-primary bg-primary/10 text-primary"
-                    : "border-border hover:border-primary/40 hover:bg-accent/50"
-                )}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+      </fieldset>
+      <div className="estimate-total">
+        <div aria-live="polite" aria-atomic="true">
+          <span>{picked.length ? "Perkiraan untuk " + picked.length + " layanan" : "Pilih layanan terlebih dahulu"}</span>
+          <p>{picked.length ? estimate : "—"}</p>
         </div>
-
-        {/* Result */}
-        <motion.div
-          key={estimate}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className="rounded-2xl bg-primary border border-primary/20 p-5"
-        >
-          <div className="flex items-end justify-between gap-4 flex-wrap">
-            <div>
-              <p className="text-xs text-muted-foreground mb-1">Estimasi Total</p>
-              <p className="text-3xl sm:text-4xl font-bold text-gradient">
-                {selected.length === 0 ? "—" : formatPrice(estimate)}
-              </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                {selected.length === 0
-                  ? "Pilih layanan untuk melihat estimasi"
-                  : `Estimasi untuk ${selected.length} layanan · harga dapat dinegosiasikan`}
-              </p>
-            </div>
-            <Button asChild size="lg" className="rounded-xl shadow-lg shadow-primary/30">
-              <a href="#contact-form">
-                <ArrowRight className="size-4" /> Konsultasi
-              </a>
-            </Button>
-          </div>
-        </motion.div>
-
-        <p className="text-[11px] text-muted-foreground mt-4 text-center">
-          * Estimasi bersifat indikatif. Harga final ditentukan setelah konsultasi detail.
-        </p>
+        <Button type="button" className="rounded-full" size="lg" disabled={disabled || !picked.length} onClick={apply}>
+          Tambahkan ke pesan <ArrowUp size={18} />
+        </Button>
       </div>
-    </Card>
+    </section>
   );
 }

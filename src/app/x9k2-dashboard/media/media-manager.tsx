@@ -23,7 +23,8 @@ import {
 } from "@/components/ui/dialog";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { DeleteConfirm } from "@/components/admin/delete-confirm";
-import { cn, formatBytes, timeAgo } from "@/lib/utils";
+import { cn, formatBytes } from "@/lib/utils";
+import { RelativeTime } from "@/components/relative-time";
 import { toast } from "sonner";
 
 type MediaType = "IMAGE" | "VIDEO" | "AUDIO" | "DOCUMENT" | "ARCHIVE";
@@ -291,7 +292,7 @@ export function MediaManager({ data }: { data: MediaRow[] }) {
   return (
     <div>
       <AdminPageHeader
-        title="Media Library"
+        title="Pustaka media"
         description={`${list.length} file · ${formatBytes(totalSize)} total`}
         icon={FolderOpen}
         action={
@@ -549,7 +550,7 @@ export function MediaManager({ data }: { data: MediaRow[] }) {
                   <FolderOpen className="size-4" /> Detail Media
                 </DialogTitle>
                 <DialogDescription>
-                  Dibuat {timeAgo(selected.createdAt)} · {selected.mimeType || "—"}
+                  Dibuat <RelativeTime date={selected.createdAt} /> · {selected.mimeType || "—"}
                 </DialogDescription>
               </DialogHeader>
 

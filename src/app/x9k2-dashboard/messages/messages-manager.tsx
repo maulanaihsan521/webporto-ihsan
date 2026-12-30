@@ -1,10 +1,9 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Mail, Star, Search, Send, Trash2, MailOpen, Reply, Inbox, Phone, User,
+  Mail, Star, Search, Save, Trash2, MailOpen, Reply, Inbox, Phone, User,
   Loader2, MailCheck, Clock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,7 +14,8 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { DeleteConfirm } from "@/components/admin/delete-confirm";
-import { cn, getInitials, timeAgo, formatDateTime } from "@/lib/utils";
+import { cn, getInitials, formatDateTime } from "@/lib/utils";
+import { RelativeTime } from "@/components/relative-time";
 import { toast } from "sonner";
 
 interface MessageRow {
@@ -38,15 +38,21 @@ const FILTERS: { key: FilterKey; label: string }[] = [
   { key: "ALL", label: "Semua" },
   { key: "UNREAD", label: "Belum Dibaca" },
   { key: "STARRED", label: "Berbintang" },
-  { key: "REPLIED", label: "Dibalas" },
+  { key: "REPLIED", label: "Ada balasan" },
 ];
 
-export function MessagesManager({ data }: { data: MessageRow[] }) {
-  const router = useRouter();
-  const [selectedId, setSelectedId] = useState<string | null>(data[0]?.id ?? null);
-  const [filter, setFilter] = useState<FilterKey>("ALL");
+export function MessagesManager({ data, initialId, unreadOnly }: {
+  data: MessageRow[];
+  initialId?: string;
+  unreadOnly: boolean;
+}) {
+  const [selectedId, setSelectedId] = useState<string | null>(() =>
+    initialId ?? data.find((m) => !unreadOnly || !m.read)?.id ?? null
+  );
+  const [filter, setFilter] = useState<FilterKey>(unreadOnly ? "UNREAD" : "ALL");
   const [search, setSearch] = useState("");
-  const [replyText, setReplyText] = useState("");
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const replyText = selectedId ? drafts[selectedId] || "" : "";
   const [actionLoading, setActionLoading] = useState(false);
   const [list, setList] = useState<MessageRow[]>(data);
 
@@ -83,68 +89,45 @@ export function MessagesManager({ data }: { data: MessageRow[] }) {
     setList((prev) => prev.map((m) => (m.id === id ? { ...m, ...patch } : m)));
   };
 
-  const handleSelect = async (msg: MessageRow) => {
+  const saveStatus = async (msg: MessageRow, patch: Partial<MessageRow>, action: "star" | "read" | "unread") => {
+    patchMessage(msg.id, patch);
+    try {
+      const response = await fetch("/api/contact", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: msg.id, action }),
+      });
+      if (!response.ok) throw new Error();
+      if (action !== "star") window.dispatchEvent(new Event("studio:inbox"));
+    } catch {
+      patchMessage(msg.id, action === "star" ? { starred: msg.starred } : { read: msg.read });
+      toast.error("Perubahan belum tersimpan. Coba lagi.");
+    }
+  };
+
+  const handleSelect = (msg: MessageRow) => {
     setSelectedId(msg.id);
-    if (!msg.read) {
-      patchMessage(msg.id, { read: true });
-      try {
-        await fetch("/api/contact", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: msg.id, action: "read" }),
-        });
-      } catch {}
+    if (!msg.read) void saveStatus(msg, { read: true }, "read");
+    if (window.matchMedia("(max-width: 1023px)").matches) {
+      requestAnimationFrame(() => document.getElementById("message-panel")?.focus());
     }
   };
 
-  const handleStar = async (e: React.MouseEvent, msg: MessageRow) => {
-    e.stopPropagation();
-    patchMessage(msg.id, { starred: !msg.starred });
-    try {
-      await fetch("/api/contact", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: msg.id, action: "star" }),
-      });
-      toast.success(msg.starred ? "Bintang dilepas" : "Ditandai berbintang");
-    } catch {
-      toast.error("Gagal mengubah status bintang");
-    }
-  };
-
-  const handleToggleRead = async (msg: MessageRow) => {
-    const next = !msg.read;
-    patchMessage(msg.id, { read: next });
-    try {
-      await fetch("/api/contact", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: msg.id, action: next ? "read" : "unread" }),
-      });
-    } catch {
-      toast.error("Gagal mengubah status");
-    }
-  };
-
-  const handleSendReply = async () => {
-    if (!selected) return;
-    if (!replyText.trim()) {
-      toast.error("Isi balasan terlebih dahulu");
-      return;
-    }
+  const handleSaveReply = async () => {
+    if (!selected || !replyText.trim() || actionLoading) return;
     setActionLoading(true);
     try {
       const res = await fetch("/api/contact", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: selected.id, action: "reply", reply: replyText }),
+        body: JSON.stringify({ id: selected.id, action: "reply", reply: replyText.trim() }),
       });
-      if (!res.ok) throw new Error("Gagal mengirim balasan");
-      patchMessage(selected.id, { replied: true, reply: replyText });
-      setReplyText("");
-      toast.success("Balasan terkirim");
-    } catch (e: any) {
-      toast.error(e?.message || "Gagal mengirim balasan");
+      if (!res.ok) throw new Error();
+      patchMessage(selected.id, { replied: true, reply: replyText.trim() });
+      setDrafts((prev) => ({ ...prev, [selected.id]: "" }));
+      toast.success("Balasan tersimpan di studio.");
+    } catch {
+      toast.error("Gagal menyimpan balasan. Teks masih ada di sini.");
     } finally {
       setActionLoading(false);
     }
@@ -159,9 +142,11 @@ export function MessagesManager({ data }: { data: MessageRow[] }) {
       }
       setList((prev) => prev.filter((m) => m.id !== msg.id));
       if (selectedId === msg.id) setSelectedId(null);
+      window.dispatchEvent(new Event("studio:inbox"));
       toast.success("Pesan dihapus");
     } catch (e: any) {
       toast.error(e?.message || "Gagal menghapus");
+      throw e;
     }
   };
 
@@ -169,7 +154,7 @@ export function MessagesManager({ data }: { data: MessageRow[] }) {
     { label: "Total", value: stats.total, icon: Inbox, color: "text-amber-500 bg-amber-500/10" },
     { label: "Belum Dibaca", value: stats.unread, icon: Mail, color: "text-rose-500 bg-rose-500/10" },
     { label: "Berbintang", value: stats.starred, icon: Star, color: "text-amber-500 bg-amber-500/10" },
-    { label: "Dibalas", value: stats.replied, icon: MailCheck, color: "text-emerald-500 bg-emerald-500/10" },
+    { label: "Ada balasan", value: stats.replied, icon: MailCheck, color: "text-emerald-500 bg-emerald-500/10" },
   ];
 
   return (
@@ -195,7 +180,7 @@ export function MessagesManager({ data }: { data: MessageRow[] }) {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(270px,34%)_minmax(0,1fr)] gap-4">
         {/* LEFT: list */}
         <Card className="glass rounded-2xl flex flex-col max-h-[calc(100vh-280px)]">
           <div className="p-3 border-b space-y-3">
@@ -212,6 +197,7 @@ export function MessagesManager({ data }: { data: MessageRow[] }) {
               {FILTERS.map((f) => (
                 <button
                   key={f.key}
+                  aria-pressed={filter === f.key}
                   onClick={() => setFilter(f.key)}
                   className={cn(
                     "px-2.5 py-1 rounded-md text-xs font-medium transition-colors",
@@ -237,24 +223,12 @@ export function MessagesManager({ data }: { data: MessageRow[] }) {
                 filtered.map((msg) => {
                   const active = selectedId === msg.id;
                   return (
-                    // FIX: sebelumnya <motion.button> — berisi <button> star
-                    // di dalamnya (nested button = invalid HTML + hydration
-                    // error). Diganti div interaktif dengan role="button".
                     <motion.div
                       key={msg.id}
                       layout
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => handleSelect(msg)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          handleSelect(msg);
-                        }
-                      }}
                       className={cn(
                         "w-full text-left p-3 border-b last:border-0 transition-colors relative cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         active ? "bg-primary/10" : "hover:bg-accent/50"
@@ -264,6 +238,8 @@ export function MessagesManager({ data }: { data: MessageRow[] }) {
                         <span className="absolute left-1 top-1/2 -translate-y-1/2 size-1.5 rounded-full bg-rose-500" />
                       )}
                       <div className="flex items-start gap-2.5 pl-2">
+                        <button type="button" aria-current={active ? "true" : undefined} aria-label={`Buka pesan dari ${msg.name}, ${msg.subject || "tanpa subjek"}`}
+                          className="absolute inset-0 z-10" onClick={() => handleSelect(msg)} />
                         <Avatar className="size-9 shrink-0">
                           <AvatarFallback className="bg-primary/15 text-primary text-xs">
                             {getInitials(msg.name || msg.email)}
@@ -275,19 +251,19 @@ export function MessagesManager({ data }: { data: MessageRow[] }) {
                               {msg.name}
                             </p>
                             <span className="text-[10px] text-muted-foreground shrink-0">
-                              {timeAgo(msg.createdAt)}
+                              <RelativeTime date={msg.createdAt} />
                             </span>
                           </div>
                           <p className={cn("text-xs truncate text-muted-foreground", !msg.read && "text-foreground/80")}>
                             {msg.subject || msg.message}
                           </p>
-                          <p className="text-[11px] text-muted-foreground/70 truncate mt-0.5">
+                          <p className="text-[11px] text-muted-foreground truncate mt-0.5">
                             {msg.message}
                           </p>
                           <div className="flex items-center gap-1.5 mt-1">
                             {msg.replied && (
                               <Badge variant="outline" className="text-[10px] py-0 px-1.5 border-emerald-500/40 text-emerald-600">
-                                <Reply className="size-2.5 mr-0.5" /> Dibalas
+                                <Reply className="size-2.5 mr-0.5" /> Ada balasan
                               </Badge>
                             )}
                             {!msg.read && (
@@ -298,9 +274,9 @@ export function MessagesManager({ data }: { data: MessageRow[] }) {
                           </div>
                         </div>
                         <button
-                          onClick={(e) => handleStar(e, msg)}
-                          className="p-1 rounded hover:bg-accent"
-                          aria-label="Tandai bintang"
+                          onClick={() => saveStatus(msg, { starred: !msg.starred }, "star")}
+                          className="relative z-20 grid place-items-center size-9 shrink-0 rounded hover:bg-accent"
+                          aria-pressed={msg.starred} aria-label={`Tandai pesan dari ${msg.name} dengan bintang`}
                         >
                           <Star
                             className={cn(
@@ -318,24 +294,23 @@ export function MessagesManager({ data }: { data: MessageRow[] }) {
           </div>
         </Card>
 
-        {/* RIGHT: detail */}
-        <Card className="glass rounded-2xl flex flex-col max-h-[calc(100vh-280px)]">
+        <Card id="message-panel" tabIndex={-1} className="glass rounded-2xl flex flex-col scroll-mt-20 min-w-0">
           {!selected ? (
             <div className="flex-1 flex flex-col items-center justify-center text-center text-muted-foreground p-8">
               <div className="size-16 rounded-2xl bg-muted/40 flex items-center justify-center mb-4">
                 <Mail className="size-8 opacity-50" />
               </div>
               <p className="font-medium">Pilih pesan untuk melihat detail</p>
-              <p className="text-xs mt-1">Klik salah satu pesan di daftar sebelah kiri</p>
+              <p className="text-xs mt-1">Pilih salah satu pesan dari daftar</p>
             </div>
           ) : (
             <>
               <div className="p-4 border-b">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex-1 min-w-0">
-                    <h3 className="text-lg font-semibold truncate">
+                    <h2 className="text-lg font-semibold">
                       {selected.subject || "(Tanpa subjek)"}
-                    </h3>
+                    </h2>
                     <div className="flex items-center gap-2 mt-1.5 text-xs text-muted-foreground">
                       <Clock className="size-3" />
                       {formatDateTime(selected.createdAt)}
@@ -346,7 +321,7 @@ export function MessagesManager({ data }: { data: MessageRow[] }) {
                       variant="ghost"
                       size="icon"
                       className="size-8"
-                      onClick={() => handleToggleRead(selected)}
+                      onClick={() => saveStatus(selected, { read: !selected.read }, selected.read ? "unread" : "read")}
                       title={selected.read ? "Tandai belum dibaca" : "Tandai dibaca"}
                     >
                       {selected.read ? <MailOpen className="size-4" /> : <Mail className="size-4" />}
@@ -355,7 +330,7 @@ export function MessagesManager({ data }: { data: MessageRow[] }) {
                       variant="ghost"
                       size="icon"
                       className={cn("size-8", selected.starred && "text-amber-400")}
-                      onClick={(e) => handleStar(e as any, selected)}
+                      onClick={() => saveStatus(selected, { starred: !selected.starred }, "star")}
                       title="Bintang"
                     >
                       <Star className={cn("size-4", selected.starred && "fill-amber-400")} />
@@ -408,8 +383,8 @@ export function MessagesManager({ data }: { data: MessageRow[] }) {
 
                 {selected.reply && (
                   <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3">
-                    <p className="text-xs font-medium text-emerald-600 mb-2 flex items-center gap-1.5">
-                      <Reply className="size-3.5" /> Balasan Anda
+                    <p className="text-xs font-medium text-emerald-800 dark:text-emerald-300 mb-2 flex items-center gap-1.5">
+                      <Reply className="size-3.5" /> Balasan tersimpan
                     </p>
                     <p className="text-sm whitespace-pre-wrap leading-relaxed">{selected.reply}</p>
                   </div>
@@ -419,17 +394,26 @@ export function MessagesManager({ data }: { data: MessageRow[] }) {
               <div className="p-4 border-t">
                 <Textarea
                   value={replyText}
-                  onChange={(e) => setReplyText(e.target.value)}
+                  onChange={(e) => setDrafts({ ...drafts, [selected.id]: e.target.value })}
+                  disabled={actionLoading} maxLength={5000} aria-label="Tulis balasan"
                   placeholder="Tulis balasan..."
                   className="rounded-lg min-h-[80px] mb-2"
                 />
-                <div className="flex justify-end gap-2">
+                <p className="mb-3 text-sm text-muted-foreground">
+                  Menyimpan balasan hanya mencatatnya di studio. Buka aplikasi email untuk mengirim.
+                </p>
+                <div className="flex flex-wrap justify-end gap-2">
+                  <Button asChild variant="outline">
+                    <a href={`mailto:${encodeURIComponent(selected.email).replace("%40", "@")}?subject=${encodeURIComponent("Re: " + (selected.subject || "Pesan dari situs"))}&body=${encodeURIComponent(replyText || selected.reply || "")}`}>
+                      <Mail className="size-4" /> Buka email
+                    </a>
+                  </Button>
                   <Button
-                    onClick={handleSendReply}
+                    onClick={handleSaveReply}
                     disabled={actionLoading || !replyText.trim()}
                   >
-                    {actionLoading ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
-                    Kirim Balasan
+                    {actionLoading ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+                    Simpan balasan
                   </Button>
                 </div>
               </div>

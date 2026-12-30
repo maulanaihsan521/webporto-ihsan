@@ -1,3 +1,4 @@
+import { DEFAULT_OG_IMAGE as DEFAULT_OG_ASSET } from "@/lib/og-image";
 import { NextRequest, NextResponse } from "next/server";
 import sharp from "sharp";
 import { promises as fsp } from "fs";
@@ -27,7 +28,7 @@ import path from "path";
  * - `u`: hanya host allowlist; timeout fetch 8 detik; input maks 12MB.
  * - `p`: regex ketat ^/uploads/<segmen-aman>$ + verifikasi hasil resolve
  *   tetap berada di dalam direktori public/ (defense in depth).
- * - Gagal apa pun → konversi og-default (fallback) → 302 ke og-default
+ * - Gagal apa pun → gunakan JPEG bawaan situs
  *   (crawler tetap dapat gambar).
  *
  * CACHE: immutable 30 hari (browser) + 1 tahun (CDN) — URL mengandung param
@@ -44,7 +45,6 @@ const ALLOWED_HOST_SUFFIXES = [".supabase.co", ".supabase.in"];
 const ALLOWED_HOSTS = new Set(
   process.env.NODE_ENV === "production" ? [] : ["localhost", "127.0.0.1"],
 );
-const DEFAULT_OG_ASSET = "/uploads/og-default.webp";
 /** /uploads/<segmen>/<segmen>/... — segmen hanya huruf, angka, . _ - (tanpa .. kosong) */
 const LOCAL_PATH_RE = /^\/uploads(?:\/[A-Za-z0-9._-]+)+$/;
 

@@ -1,9 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Plus_Jakarta_Sans, Geist_Mono, Instrument_Serif } from "next/font/google";
 import "./globals.css";
+import "./portfolio.css";
+import "@/styles/editorial.css";
+import "@/styles/collections.css";
+import "@/styles/navigation.css";
+import "@/styles/profile.css";
+import "@/styles/gallery.css";
+import "@/styles/detail.css";
+import "@/styles/support.css";
 import { Toaster as SonnerToaster } from "@/components/ui/sonner";
 import { Providers } from "@/components/providers";
-import { ServiceWorkerRegister } from "@/components/sw-register";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { getBaseUrl } from "@/lib/server-site-config";
 import { getSettings } from "@/lib/settings";
@@ -11,13 +18,21 @@ import { filterValidSocials } from "@/lib/social-utils";
 import { DEFAULT_OG_IMAGE_URL, OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT, absoluteOgImage, adminOgImageFor } from "@/lib/og-image";
 
 import { safeJsonLd } from "@/lib/utils";
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const editorial = Instrument_Serif({
+  variable: "--font-editorial",
+  subsets: ["latin"],
+  weight: "400",
+  style: "italic",
+});
+
+const jakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
   subsets: ["latin"],
 });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
+  preload: false,
   subsets: ["latin"],
 });
 
@@ -154,8 +169,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+    { media: "(prefers-color-scheme: light)", color: "#fafaf8" },
+    { media: "(prefers-color-scheme: dark)", color: "#0d1118" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -269,7 +284,7 @@ export default async function RootLayout({
         />
       </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}
+        className={`${jakarta.variable} ${editorial.variable} ${geistMono.variable} antialiased bg-background text-foreground`}
       >
         <Providers>
           {children}

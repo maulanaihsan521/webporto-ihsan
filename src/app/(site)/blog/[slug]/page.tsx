@@ -2,33 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import type { Metadata } from "next";
-import { ArrowRight,
-  ArrowLeft,
-  Newspaper,
-  Calendar,
-  Eye,
-  Star,
-  Clock,
-  Hash,
-  ChevronRight,
-  Home,
-  PenLine,
-  Tag as TagIcon,
-  Layers,
-  TrendingUp,
-  User,
-  Mail,
-  FileText,
-  ExternalLink } from "lucide-react";
+import { ArrowRight, ArrowLeft, ArrowUpRight, ExternalLink } from "lucide-react";
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { SITE_URL, SITE_CONFIG } from "@/lib/site-config";
 import { getBaseUrl } from "@/lib/server-site-config";
 import { ogImageFor, absoluteOgImage, OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT } from "@/lib/og-image";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { SectionReveal } from "@/components/motion-primitives";
+import { NextStep } from "@/components/profile-sections";
 import { ViewCounter } from "@/components/view-counter";
 import { ReadingProgress } from "@/components/reading-progress";
 import { TableOfContents } from "@/components/table-of-contents";
@@ -42,7 +22,7 @@ import { formatDate,
   truncate,
   getInitials,
   isSafeHttpUrl,
-  cn, safeJsonLd } from "@/lib/utils";
+  safeJsonLd } from "@/lib/utils";
 import { CommentsSection,
   type CommentItem,
   type CommentReplyItem } from "./comments-section";
@@ -181,10 +161,7 @@ export default async function BlogDetailPage({ params }: Params) {
               categoryId: post.categoryId,
               NOT: { id: post.id },
             },
-            include: {
-              author: { select: { name: true, image: true } },
-              category: true,
-            },
+            select: { id: true, title: true, slug: true, publishedAt: true, createdAt: true, coverImage: true },
             orderBy: { publishedAt: "desc" },
             take: 3,
           })
@@ -196,10 +173,7 @@ export default async function BlogDetailPage({ params }: Params) {
           published: true,
           NOT: { id: post.id },
         },
-        include: {
-          author: { select: { name: true, image: true } },
-          category: true,
-        },
+        select: { id: true, title: true, slug: true, publishedAt: true, createdAt: true, coverImage: true },
         orderBy: { publishedAt: "desc" },
         take: 3,
       }),
@@ -328,633 +302,117 @@ export default async function BlogDetailPage({ params }: Params) {
     !!documentUrl &&
     documentUrl.toLowerCase().split("#")[0].split("?")[0].endsWith(".pdf");
 
+  const toc: { level: number; id: string; text: string }[] = [];
+  const articleBody = wrapResponsiveTables(sanitizeHtml(post.content))
+    .replace(/<(\/?)h1\b/gi, "<$1h2")
+    .replace(/<img\b/gi, '<img loading="lazy" decoding="async"')
+    .replace(/<h([23])([^>]*)>([\s\S]*?)<\/h\1>/gi, (match, level, attrs, value) => {
+      const text = stripHtml(value).replaceAll("&amp;", "&").replaceAll("&quot;", '"');
+      if (!text) return match;
+      const id = "heading-" + toc.length;
+      toc.push({ level: Number(level), id, text });
+      return `<h${level}${attrs} id="${id}">${value}</h${level}>`;
+    });
+
   return (
-    <article className="relative">
-      {/* ISR FIX: hitung view dari client (halaman kini ISR-cached) */}
+    <article className="section-pad reading-page">
       <ViewCounter slug={post.slug} type="post" />
-      <ReadingProgress targetSelector="article" />
-      {/* Structured data: BlogPosting (rich result Google) */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: safeJsonLd(articleJsonLd) }}
-      />
-      {/* ===== Breadcrumb ===== */}
-      <div className="border-b border-border bg-background/60 backdrop-blur">
-        <nav
-          aria-label="Breadcrumb"
-          className="mx-auto flex max-w-5xl items-center gap-1 px-4 py-3 text-xs text-muted-foreground sm:px-6"
-        >
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1 transition-colors hover:text-foreground"
-          >
-            <Home className="size-3.5" />
-            <span className="hidden sm:inline">Beranda</span>
-          </Link>
-          <ChevronRight className="size-3" />
-          <Link href="/blog" className="transition-colors hover:text-foreground">
-            Blog
-          </Link>
-          <ChevronRight className="size-3" />
-          <span className="line-clamp-1 max-w-[60vw] text-foreground">
-            {post.title}
-          </span>
-        </nav>
-      </div>
-
-      {/* ===== Article header ===== */}
-      <header className="relative overflow-hidden border-b border-border">
-        <div className="animated-gradient absolute inset-0 -z-10 opacity-30" aria-hidden />
-        <div className="mesh-bg absolute inset-0 -z-10 opacity-50" aria-hidden />
-        <div className="section-pad relative z-10 py-8 sm:py-10 lg:py-20">
-          <div className="mx-auto max-w-3xl text-center">
-            {post.category && (
-              <SectionReveal>
-                <Link
-                  href={`/blog?cat=${post.category.id}`}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/20"
-                >
-                  <Layers className="size-3.5" />
-                  {post.category.name}
-                </Link>
-              </SectionReveal>
-            )}
-            <SectionReveal delay={0.05}>
-              <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
-                {post.title}
-              </h1>
-            </SectionReveal>
-            {post.excerpt && (
-              <SectionReveal delay={0.1}>
-                <p className="mx-auto mt-5 max-w-2xl text-base text-muted-foreground sm:text-lg">
-                  {stripHtml(post.excerpt)}
-                </p>
-              </SectionReveal>
-            )}
-
-            {/* Meta row */}
-            <SectionReveal delay={0.15}>
-              <div className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-muted-foreground sm:text-sm">
-                {/* Author */}
-                <span className="inline-flex items-center gap-2">
-                  <AuthorAvatar
-                    name={authorName}
-                    image={authorImage}
-                    size={28}
-                  />
-                  <span className="font-medium text-foreground/80">{authorName}</span>
-                </span>
-                {(post.publishedAt || post.createdAt) && (
-                  <span className="inline-flex items-center gap-1">
-                    <Calendar className="size-3.5" />
-                    {formatDate(post.publishedAt ?? post.createdAt)}
-                  </span>
-                )}
-                <span className="inline-flex items-center gap-1">
-                  <Clock className="size-3.5" />
-                  {readMins} menit baca
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <Eye className="size-3.5" />
-                  {post.viewCount.toLocaleString("id-ID")} views
-                </span>
-              </div>
-            </SectionReveal>
-          </div>
+      <ReadingProgress />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(articleJsonLd) }} />
+      <Link prefetch={false} href="/blog" className="text-link text-sm"><ArrowLeft /> Semua artikel</Link>
+      <header className="reading-intro">
+        {post.category && <Link prefetch={false} className="text-link" href={`/blog?category=${encodeURIComponent(post.category.id)}`}>{post.category.name} <ArrowUpRight /></Link>}
+        <h1>{post.title}</h1>
+        <div className="card-meta">
+          <a href="#penulis" className="inline-flex gap-2 items-center font-semibold text-foreground">
+            <AuthorAvatar name={authorName} image={authorImage} size={34} />{authorName}
+          </a>
+          <time dateTime={(post.publishedAt ?? post.createdAt).toISOString()}>{formatDate(post.publishedAt ?? post.createdAt)}</time>
+          <span>{readMins} menit baca</span>
+          <span>{post.viewCount.toLocaleString("id-ID")} kali dibaca</span>
         </div>
+        {post.excerpt && <p>{stripHtml(post.excerpt)}</p>}
       </header>
-
-      {/* ===== Cover image ===== */}
       {coverImage && (
-        <div className="section-pad pt-8 sm:pt-12">
-          <SectionReveal>
-            <div className="mx-auto max-w-4xl overflow-hidden rounded-2xl border border-border shadow-lg">
-              <div className="relative aspect-[16/9]">
-                <OptimizedImage
-                  src={coverImage}
-                  alt={post.title}
-                  sizes="(max-width: 896px) 100vw, 896px"
-                  className="size-full object-cover"
-                  priority
-                />
-              </div>
-            </div>
-          </SectionReveal>
+        <div className="reading-cover">
+          <OptimizedImage src={coverImage} alt={post.title} sizes="(max-width: 960px) 91vw, 880px" priority className="object-contain" />
         </div>
       )}
 
-      {/* ===== Article body + sticky sidebar ===== */}
-      <div className="section-pad py-8 sm:py-10">
-        <div className="mx-auto max-w-6xl">
-          <div className="grid gap-10 lg:grid-cols-[1fr_280px]">
-            {/* Main column */}
-            <div className="min-w-0">
-              <SectionReveal>
-                <div
-                  className="prose-content mx-auto max-w-3xl"
-                  dangerouslySetInnerHTML={{ __html: wrapResponsiveTables(sanitizeHtml(post.content)) }}
-                />
-                {/* PDF Viewer — show if content contains PDF links */}
-                <PdfLinkExtractor content={post.content} title={post.title} />
-              </SectionReveal>
-
-              {/* ===== Kartu dokumen asli — tombol "Lihat Dokumen" ===== */}
-              {documentUrl && (
-                <SectionReveal delay={0.05}>
-                  <div className="mx-auto mt-10 max-w-3xl">
-                    <div className="flex flex-col items-start gap-4 rounded-2xl border border-primary/20 bg-primary/5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-                      <div className="flex items-start gap-3">
-                        <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10">
-                          <FileText className="size-5 text-primary" />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold sm:text-base">
-                            Dokumen asli tersedia
-                          </p>
-                          <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-                            Lihat dokumen lengkap dari artikel ini (Google Drive / PDF).
-                          </p>
-                        </div>
-                      </div>
-                      {isDocPdf ? (
-                        <PdfViewer
-                          url={documentUrl}
-                          title={`${post.title} — Dokumen`}
-                          trigger={
-                            <Button className="shrink-0 rounded-full bg-primary text-white shadow-sm hover:opacity-90">
-                              <ExternalLink className="size-4" />
-                              Lihat Dokumen
-                            </Button>
-                          }
-                        />
-                      ) : (
-                        <Button
-                          asChild
-                          className="shrink-0 rounded-full bg-primary text-white shadow-sm hover:opacity-90"
-                        >
-                          <a
-                            href={documentUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label="Lihat dokumen asli artikel ini"
-                          >
-                            <ExternalLink className="size-4" />
-                            Lihat Dokumen
-                          </a>
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                </SectionReveal>
-              )}
-
-              {/* Tags */}
-              {post.tags.length > 0 && (
-                <SectionReveal delay={0.1}>
-                  <div className="mx-auto mt-10 flex max-w-3xl flex-wrap items-center gap-2 border-t border-border pt-6">
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      <TagIcon className="size-3.5" />
-                      Tag:
-                    </span>
-                    {post.tags.map((t) => (
-                      <span
-                        key={t.id}
-                        className="inline-flex items-center gap-1 rounded-full border border-border bg-background/60 px-3 py-1 text-xs font-medium text-muted-foreground"
-                      >
-                        <Hash className="size-2.5" />
-                        {t.name}
-                      </span>
-                    ))}
-                  </div>
-                </SectionReveal>
-              )}
-
-              {/* Share row */}
-              <SectionReveal delay={0.15}>
-                <div className="mx-auto mt-8 flex max-w-3xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card/40 p-4">
-                  <div>
-                    <p className="text-sm font-semibold">Bagikan artikel ini</p>
-                    <p className="text-xs text-muted-foreground">
-                      Bantu teman Anda menemukan konten ini.
-                    </p>
-                  </div>
-                  <ShareButtons url={canonicalUrl} title={post.title} variant="compact" />
-                </div>
-              </SectionReveal>
-
-              {/* Author card */}
-              <SectionReveal delay={0.2}>
-                <div className="mx-auto mt-8 max-w-3xl">
-                  <Card className="glass-strong p-5 sm:p-6">
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-                      <AuthorAvatar
-                        name={authorName}
-                        image={authorImage}
-                        size={56}
-                      />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <PenLine className="size-3.5 text-primary" />
-                          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                            Ditulis oleh
-                          </span>
-                        </div>
-                        <h3 className="mt-1 text-lg font-bold">{authorName}</h3>
-                        {authorBio && (
-                          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                            {truncate(stripHtml(authorBio), 240)}
-                          </p>
-                        )}
-                        <div className="mt-4 flex flex-wrap gap-2">
-                          <Button asChild size="sm" variant="outline" className="rounded-full">
-                            <Link href="/about">
-                              Tentang Saya
-                            </Link>
-                          </Button>
-                          <Button asChild size="sm" className="rounded-full">
-                            <Link href="/contact">
-                              Hubungi
-                              <ArrowRight className="size-3.5" />
-                            </Link>
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-                  </Card>
-                </div>
-              </SectionReveal>
-
-              {/* Comments */}
-              <div className="mx-auto mt-12 max-w-3xl">
-                <SectionReveal delay={0.1}>
-                  <CommentsSection postId={post.id} initialComments={comments} />
-                </SectionReveal>
+      <div className="reading-layout">
+        <aside>
+          <TableOfContents items={toc} />
+          <div className="reading-share">
+            <ShareButtons url={canonicalUrl} title={post.title} variant="compact" />
+          </div>
+        </aside>
+        <div className="min-w-0">
+          <div className="prose-content" dangerouslySetInnerHTML={{ __html: articleBody }} />
+          <PdfLinkExtractor content={post.content} title={post.title} />
+          {documentUrl && (
+            <div className="mt-6">
+              {isDocPdf
+                ? <PdfViewer url={documentUrl} title={post.title} trigger={<button type="button" className="project-action">Baca dokumen PDF <ExternalLink size={16} /></button>} />
+                : <a href={documentUrl} target="_blank" rel="noopener noreferrer" className="project-action">Buka dokumen asli <ExternalLink size={16} /></a>}
+            </div>
+          )}
+          {post.tags.length > 0 && (
+            <div className="topic-chips">
+              {post.tags.map(t => <Link prefetch={false} key={t.id} href={`/blog?tag=${encodeURIComponent(t.id)}`}>#{t.name}</Link>)}
+            </div>
+          )}
+          <section id="penulis" className="author-line">
+            <AuthorAvatar name={authorName} image={authorImage} size={58} />
+            <div>
+              <h2 className="font-bold text-lg">Ditulis oleh {authorName}</h2>
+              {authorBio && <p className="mt-2 text-muted-foreground leading-relaxed">{stripHtml(authorBio)}</p>}
+              <div className="flex flex-wrap gap-x-5 text-sm">
+                <Link prefetch={false} href="/about" className="text-link">Profil <ArrowUpRight /></Link>
+                <Link prefetch={false} href="/contact" className="text-link">Hubungi aku <ArrowUpRight /></Link>
               </div>
             </div>
-
-            {/* Sidebar (sticky) — share + quick actions */}
-            <aside className="hidden lg:block">
-              <div className="sticky top-24 space-y-5">
-                <TableOfContents contentHtml={post.content} />
-                <Card className="glass p-5">
-                  <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Bagikan
-                  </h3>
-                  <ShareButtons
-                    url={canonicalUrl}
-                    title={post.title}
-                    variant="compact"
-                    className="flex-col"
-                  />
-                </Card>
-
-                {post.category && (
-                  <Card className="glass p-5">
-                    <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Kategori
-                    </h3>
-                    <Link
-                      href="/blog"
-                      className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-                    >
-                      <Layers className="size-3.5" />
-                      {post.category.name}
-                    </Link>
-                  </Card>
-                )}
-
-                <Card className="glass p-5">
-                  <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Statistik
-                  </h3>
-                  <ul className="space-y-2 text-sm">
-                    <li className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                        <Eye className="size-3.5" /> Views
-                      </span>
-                      <span className="font-semibold tabular-nums">
-                        {post.viewCount.toLocaleString("id-ID")}
-                      </span>
-                    </li>
-                    <li className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                        <Clock className="size-3.5" /> Baca
-                      </span>
-                      <span className="font-semibold tabular-nums">
-                        {readMins} mnt
-                      </span>
-                    </li>
-                    <li className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                        <MessageSquareMini /> Komentar
-                      </span>
-                      <span className="font-semibold tabular-nums">
-                        {comments.reduce(
-                          (acc, c) => acc + 1 + (c.replies?.length ?? 0),
-                          0,
-                        )}
-                      </span>
-                    </li>
-                  </ul>
-                </Card>
-
-                <div className="relative overflow-hidden rounded-2xl border border-primary/20 bg-primary/10 p-5">
-                  <TrendingUp className="mb-2 size-6 text-primary" />
-                  <p className="text-sm font-semibold">Suka dengan artikel ini?</p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Baca artikel lainnya atau berlangganan newsletter.
-                  </p>
-                  <Button asChild size="sm" className="mt-4 w-full rounded-full">
-                    <Link href="/blog">Lihat Semua</Link>
-                  </Button>
-                </div>
-              </div>
-            </aside>
+          </section>
+          <div className="case-share">
+            <strong>Bagikan artikel</strong>
+            <ShareButtons url={canonicalUrl} title={post.title} variant="compact" />
           </div>
+          <CommentsSection postId={post.id} initialComments={comments} />
         </div>
       </div>
 
-      {/* ===== Author Bio Card ===== */}
-      <section className="section-pad pb-12">
-        <div className="mx-auto max-w-3xl">
-          <SectionReveal>
-            <Card className="glass-strong rounded-3xl p-6 sm:p-8 relative overflow-hidden">
-              <div className="absolute -top-12 -right-12 size-40 rounded-full bg-primary/10 blur-3xl" />
-              <div className="relative z-10 flex flex-col sm:flex-row items-center sm:items-start gap-5">
-                <div className="shrink-0">
-                  <AuthorAvatar name={authorName} image={authorImage} size={80} />
-                </div>
-                <div className="flex-1 text-center sm:text-left">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-1">Penulis</p>
-                  <h3 className="text-xl font-bold tracking-tight">{authorName}</h3>
-                  {authorBio && <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{authorBio}</p>}
-                  <div className="flex flex-wrap gap-2 mt-4 justify-center sm:justify-start">
-                    <Link href="/about" className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline">
-                      <User className="size-3.5" /> Lihat Profil
-                    </Link>
-                    <Link href="/contact" className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-primary">
-                      <Mail className="size-3.5" /> Hubungi
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            </Card>
-          </SectionReveal>
-        </div>
-      </section>
-
-      {/* ===== Prev / Next navigation ===== */}
       {(prev || next) && (
-        <section className="section-pad pb-8">
-          <div className="mx-auto max-w-5xl">
-            <SectionReveal>
-              <div className="grid gap-4 sm:grid-cols-2">
-                {prev ? (
-                  <Link
-                    href={`/blog/${prev.slug}`}
-                    className="group flex items-center gap-3 rounded-2xl border border-border bg-card/40 p-4 transition-colors hover:border-primary/40 hover:bg-accent"
-                  >
-                    <ArrowLeft className="size-5 shrink-0 text-muted-foreground transition-transform group-hover:-translate-x-1 group-hover:text-primary" />
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                        Sebelumnya
-                      </p>
-                      <p className="line-clamp-2 text-sm font-medium transition-colors group-hover:text-primary">
-                        {prev.title}
-                      </p>
-                    </div>
-                  </Link>
-                ) : (
-                  <div className="hidden sm:block" />
-                )}
-                {next ? (
-                  <Link
-                    href={`/blog/${next.slug}`}
-                    className="group flex items-center gap-3 rounded-2xl border border-border bg-card/40 p-4 text-right transition-colors hover:border-primary/40 hover:bg-accent sm:flex-row-reverse"
-                  >
-                    <ArrowRight className="size-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-primary" />
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                        Berikutnya
-                      </p>
-                      <p className="line-clamp-2 text-sm font-medium transition-colors group-hover:text-primary">
-                        {next.title}
-                      </p>
-                    </div>
-                  </Link>
-                ) : (
-                  <div className="hidden sm:block" />
-                )}
-              </div>
-            </SectionReveal>
-          </div>
-        </section>
+        <nav aria-label="Jelajahi tulisan" className="adjacent-links">
+          {prev && <Link prefetch={false} href={`/blog/${prev.slug}`}><span><ArrowLeft size={16} /> Sebelumnya</span>{prev.title}</Link>}
+          {next && <Link prefetch={false} href={`/blog/${next.slug}`} className="ml-auto text-right"><span>Berikutnya <ArrowRight size={16} /></span>{next.title}</Link>}
+        </nav>
       )}
-
-      {/* ===== Related posts ===== */}
       {relatedList.length > 0 && (
-        <section className="section-pad py-8 sm:py-10">
-          <div className="mx-auto max-w-7xl">
-            <SectionReveal>
-              <div className="mb-8 text-center">
-                <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-                  Artikel <span className="text-gradient">Terkait</span>
-                </h2>
-                <p className="mx-auto mt-2 max-w-xl text-sm text-muted-foreground">
-                  Artikel lain yang mungkin Anda sukai berdasarkan kategori
-                  dan topik serupa.
-                </p>
+        <section className="related-section">
+          <h2>Artikel terkait</h2>
+          {relatedList.map(item => (
+            <Link prefetch={false} href={`/blog/${item.slug}`} key={item.id} className="journal-link">
+              {item.coverImage && <div className="journal-thumb">
+                <OptimizedImage src={item.coverImage} alt="" sizes="156px" className="object-cover" quality={70} />
+              </div>}
+              <div>
+                <p className="mb-2 text-sm text-muted-foreground">{formatDateShort(item.publishedAt ?? item.createdAt)}</p>
+                <h3>{item.title}</h3>
               </div>
-            </SectionReveal>
-
-            <SectionReveal delay={0.1}>
-              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {relatedList.map((r) => (
-                  <RelatedCard key={r.id} post={r} />
-                ))}
-              </div>
-            </SectionReveal>
-          </div>
+              <ArrowUpRight className="ml-auto shrink-0" />
+            </Link>
+          ))}
         </section>
       )}
-
-      {/* ===== Final CTA ===== */}
-      <section className="section-pad pb-16 sm:pb-24">
-        <div className="mx-auto max-w-5xl">
-          <SectionReveal>
-            <div className="relative overflow-hidden rounded-3xl border border-primary/20 bg-primary/10 p-8 text-center sm:p-12">
-              <div className="mesh-bg opacity-60" aria-hidden />
-              <div className="relative z-10">
-                <img
-                  src="/images/mascots/mascot-plan.webp"
-                  alt="Maskot menyusun strategi konten — mari konsultasi konten strategis"
-                  width={64}
-                  height={64}
-                  loading="lazy"
-                  className="mx-auto mb-4 size-16 object-contain drop-shadow-lg"
-                />
-                <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-                  Ingin konsultasi <span className="text-gradient">konten strategis?</span>
-                </h2>
-                <p className="mx-auto mt-3 max-w-xl text-sm text-muted-foreground">
-                  Mari diskusikan ide Anda. Saya terbuka untuk kolaborasi
-                  konten, konsultasi strategi digital, maupun workshop
-                  branding &amp; marketing.
-                </p>
-                <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                  <Button asChild size="lg">
-                    <Link href="/contact">
-                      Hubungi Saya
-                      <ArrowRight className="size-4" />
-                    </Link>
-                  </Button>
-                  <Button asChild variant="outline" size="lg" className="glass">
-                    <Link href="/blog">
-                      Semua Artikel
-                    </Link>
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </SectionReveal>
-        </div>
-      </section>
+      <NextStep title="Ingin baca yang lain?" href="/blog" label="Jelajahi blog" secondary={["/contact", "Sampaikan ide"]} />
     </article>
   );
 }
 
-// ===== Sub-components =====
-
-function AuthorAvatar({
-  name,
-  image,
-  size = 40,
-}: {
-  name: string;
-  image: string | null;
-  size?: number;
-}) {
-  if (image) {
-    return (
-      <img
-        src={image}
-        alt={name}
-        width={size}
-        height={size}
-        className="rounded-full object-cover ring-2 ring-background"
-        style={{ width: size, height: size }}
-      />
-    );
-  }
+function AuthorAvatar({ name, image, size }: { name: string; image: string | null; size: number }) {
   return (
-    <span
-      className="inline-flex items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground ring-2 ring-background"
-      style={{ width: size, height: size, fontSize: size * 0.4 }}
-    >
-      {getInitials(name) || "?"}
+    <span className="relative rounded-full bg-accent text-primary font-bold overflow-hidden shrink-0 grid place-items-center"
+      style={{ width: size, height: size, fontSize: size * .36 }}>
+      {image ? <OptimizedImage src={image} sizes={size + "px"} className="object-cover" alt="" /> : getInitials(name)}
     </span>
-  );
-}
-
-function MessageSquareMini() {
-  // Tiny inline icon to avoid an extra lucide import
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="14"
-      height="14"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-    </svg>
-  );
-}
-
-function RelatedCard({
-  post,
-}: {
-  post: {
-    id: string;
-    slug: string;
-    title: string;
-    excerpt: string | null;
-    coverImage: string | null;
-    publishedAt: Date | null;
-    createdAt: Date;
-    viewCount: number;
-    category: { name: string; slug: string } | null;
-    author: { name: string | null; image: string | null } | null;
-  };
-}) {
-  const gradient = "bg-primary";
-  const cover = post.coverImage || null;
-  const authorName = post.author?.name ?? "Anonim";
-  const authorImage = post.author?.image ?? null;
-
-  return (
-    <Link href={`/blog/${post.slug}`} className="group block h-full">
-      <Card className="glass relative flex h-full flex-col overflow-hidden p-0 lift">
-        <div className="relative aspect-[16/10] overflow-hidden">
-          {cover ? (
-            <img
-              src={cover}
-              alt={post.title}
-              loading="lazy"
-              className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
-            />
-          ) : (
-            <div
-              className={cn(
-                "flex size-full items-center justify-center bg-primary/10",
-                gradient,
-              )}
-            >
-              <Newspaper className="size-10 text-white/80" />
-            </div>
-          )}
-          <div
-            className="pointer-events-none absolute inset-0 bg-black/60 opacity-70"
-            aria-hidden
-          />
-          {post.category && (
-            <div className="absolute right-3 top-3">
-              <Badge
-                variant="secondary"
-                className="border-0 bg-black/40 text-white backdrop-blur-md"
-              >
-                {post.category.name}
-              </Badge>
-            </div>
-          )}
-        </div>
-        <div className="flex flex-1 flex-col gap-2 p-4">
-          <h3 className="line-clamp-2 text-sm font-bold leading-snug transition-colors group-hover:text-primary">
-            {post.title}
-          </h3>
-          {post.excerpt && (
-            <p className="line-clamp-2 flex-1 text-xs leading-relaxed text-muted-foreground">
-              {truncate(stripHtml(post.excerpt), 100)}
-            </p>
-          )}
-          <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-2.5 text-[11px] text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5">
-              <AuthorAvatar name={authorName} image={authorImage} size={20} />
-              <span className="truncate font-medium text-foreground/80">
-                {authorName}
-              </span>
-            </span>
-            <span className="inline-flex shrink-0 items-center gap-1">
-              <Calendar className="size-3" />
-              {formatDateShort(post.publishedAt ?? post.createdAt)}
-            </span>
-          </div>
-        </div>
-      </Card>
-    </Link>
   );
 }

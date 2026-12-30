@@ -57,7 +57,7 @@ export function MarketManager({ watchlist, holdings }: { watchlist: Watch[]; hol
   return (
     <div>
       <AdminPageHeader
-        title="Financial Market"
+        title="Pasar finansial"
         description={`${watchlist.length} simbol watchlist & ${holdings.length} holdings — artikel market dikelola di menu Blog`}
         icon={TrendingUp}
         action={headerAction}

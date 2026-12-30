@@ -115,3 +115,12 @@ public/laporan-audit-iso-portofoliomaulanaihsan.pdf
 
 # Screenshot audit sandbox (lokal saja, tidak untuk repo)
 scripts/*.png
+
+# Local exports, backups and test media
+/db/export.json
+/db-export.json
+/scripts/data/backup-*
+.originals-backup/
+.supabase/
+*.bak
+/public/uploads/*_test-*

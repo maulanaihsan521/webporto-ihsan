@@ -98,65 +98,53 @@ export function TradingViewWidget({
   const { resolvedTheme } = useTheme();
   const [iframeReady, setIframeReady] = useState(false);
 
-  const themeColor: "dark" | "light" = resolvedTheme === "light" ? "light" : "dark";
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const theme = resolvedTheme === "light" ? "light" : "dark";
+  const configKey = useMemo(() => JSON.stringify({
+    ...config,
+    colorTheme: theme,
+    ...(widgetType === "chart" || "theme" in config ? { theme } : {}),
+  }), [config, theme, widgetType]);
 
-  // Compose the effective config — inject theme unless caller overrides it.
-  const effectiveConfig = useMemo(() => {
-    const cfg: Record<string, unknown> = { ...config };
-    if (!("colorTheme" in cfg) && !("theme" in cfg)) {
-      cfg.colorTheme = themeColor;
-    }
-    // For market overview / ticker / news that use `colorTheme`.
-    if (widgetType === "ticker" || widgetType === "market_overview" || widgetType === "news") {
-      cfg.colorTheme = themeColor;
-    }
-    // For the advanced chart widget the property is `theme`.
-    if (widgetType === "chart") {
-      cfg.theme = themeColor;
-      cfg.colorTheme = themeColor;
-    }
-    return cfg;
-  }, [config, themeColor, widgetType]);
-
-  // Stable serialization — the effect below only re-runs when this string
-  // actually changes (same content ⇒ same string ⇒ no iframe reload).
-  const configKey = useMemo(() => JSON.stringify(effectiveConfig), [effectiveConfig]);
-
-  // Rebuild the widget whenever the type or the serialized config changes.
   useEffect(() => {
     const container = containerRef.current;
-    if (!container) return;
-    setIframeReady(false);
-    // Clear any previous iframe / script so we don't stack duplicates.
-    container.innerHTML = "";
+    if (!container || !resolvedTheme) return;
 
     const script = document.createElement("script");
     script.src = `https://s3.tradingview.com/external-embedding/${WIDGET_SCRIPT[widgetType]}`;
     script.async = true;
-    script.type = "text/javascript";
-    script.innerHTML = configKey;
-    container.appendChild(script);
+    script.textContent = configKey;
 
-    // TradingView inserts `<div class="tradingview-widget-copyright">` + an
-    // iframe into the container once the embed script boots. Watch for it so
-    // we can hand over from our overlay to TV's own inline loading state.
-    let paintTimer: ReturnType<typeof setTimeout> | undefined;
+    let finished = false;
+    const finish = (ok: boolean) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timeout);
+      observer.disconnect();
+      setIframeReady(ok);
+      setFailed(!ok);
+    };
+    const timeout = setTimeout(() => finish(false), 15000);
     const observer = new MutationObserver(() => {
-      if (container.querySelector("iframe")) {
-        observer.disconnect();
-        // Small grace period so the iframe paints its first frame before
-        // the overlay fades out (avoids a white/black flash).
-        paintTimer = setTimeout(() => setIframeReady(true), 400);
-      }
+      const frame = container.querySelector("iframe");
+      if (!frame) return;
+      if (!frame.title) frame.title = "TradingView · " + widgetType;
+      finish(true);
     });
     observer.observe(container, { childList: true, subtree: true });
-
+    script.onerror = () => finish(false);
+    setFailed(false);
+    setIframeReady(false);
+    container.replaceChildren(script);
     return () => {
+      finished = true;
       observer.disconnect();
-      if (paintTimer) clearTimeout(paintTimer);
-      container.innerHTML = "";
+      clearTimeout(timeout);
+      script.onerror = null;
+      container.replaceChildren();
     };
-  }, [widgetType, configKey]);
+  }, [widgetType, configKey, attempt, resolvedTheme]);
 
   const heightStyle: React.CSSProperties =
     typeof height === "number" ? { height: `${height}px` } : { height };
@@ -169,18 +157,23 @@ export function TradingViewWidget({
       )}
       style={heightStyle}
       id={id}
-      aria-label="TradingView widget"
+      role="group" aria-label="TradingView"
     >
       {/* Script + iframe host — TradingView manages this subtree. */}
       <div ref={containerRef} className="h-full w-full" />
 
-      {/* Loading overlay — pure CSS, pointer-transparent, fades out when ready. */}
-      {showLoading && (
+      {failed && (
+        <div className="absolute inset-0 z-10 flex flex-wrap items-center justify-center gap-x-3 rounded-xl bg-muted px-2 text-sm">
+          <p role="status">Data belum tersedia.</p>
+          <button onClick={() => setAttempt(n => n + 1)} type="button" className="min-h-10 font-bold text-primary underline underline-offset-2">Coba lagi</button>
+        </div>
+      )}
+      {showLoading && !failed && !iframeReady && (
         <div
           aria-hidden
           className={cn(
             "pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 rounded-xl bg-background/70 transition-opacity duration-300",
-            iframeReady ? "opacity-0" : "opacity-100",
+
           )}
         >
           <Loader2 className="size-6 animate-spin text-primary" />

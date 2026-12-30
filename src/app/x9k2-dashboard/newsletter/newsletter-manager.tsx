@@ -73,7 +73,7 @@ export function NewsletterManager({ data }: { data: Subscriber[] }) {
   return (
     <div>
       <AdminPageHeader
-        title="Newsletter"
+        title="Buletin"
         description="Kelola subscriber newsletter"
         icon={Mail}
         action={
@@ -83,7 +83,7 @@ export function NewsletterManager({ data }: { data: Subscriber[] }) {
         }
       />
 
-      <div className="grid-cols-1 grid gap-4 sm:grid-cols-3 mb-6">
+      <div className="studio-totals grid grid-cols-3 gap-2 sm:gap-4 mb-6">
         <Card className="rounded-2xl p-5 glass">
           <div className="size-10 rounded-xl bg-emerald-500/15 flex items-center justify-center text-emerald-600 mb-3">
             <MailCheck className="size-5" />
@@ -114,7 +114,7 @@ export function NewsletterManager({ data }: { data: Subscriber[] }) {
           placeholder="Cari email..."
           className="rounded-xl max-w-xs"
         />
-        <div className="flex gap-1">
+        <div className="flex flex-wrap gap-1">
           {(["all", "active", "inactive"] as const).map((f) => (
             <Button
               key={f}
@@ -164,12 +164,12 @@ export function NewsletterManager({ data }: { data: Subscriber[] }) {
                   <td className="px-4 py-3 text-muted-foreground">{formatDate(s.createdAt)}</td>
                   <td className="px-4 py-3">
                     <div className="flex items-center justify-end gap-2">
-                      <Switch checked={s.active} onCheckedChange={(v) => toggleActive(s.id, v)} />
+                      <Switch aria-label={`Langganan ${s.email}`} checked={s.active} onCheckedChange={(v) => toggleActive(s.id, v)} />
                       <DeleteConfirm
                         onConfirm={() => deleteSub(s.id)}
                         title="Hapus subscriber?"
                         description={`Email ${s.email} akan dihapus permanen.`}
-                        trigger={<Button size="icon" variant="ghost" className="size-8 rounded-lg text-red-500"><Trash2 className="size-4" /></Button>}
+                        trigger={<Button aria-label={`Hapus pelanggan ${s.email}`} size="icon" variant="ghost" className="size-8 rounded-lg text-red-500"><Trash2 className="size-4" /></Button>}
                       />
                     </div>
                   </td>

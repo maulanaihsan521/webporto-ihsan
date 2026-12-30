@@ -249,7 +249,7 @@ export function EducationManager({ data }: { data: EducationRow[] }) {
 
   const actions = (row: EducationRow) => (
     <>
-      <Button variant="ghost" size="icon" className="size-8" onClick={() => openEdit(row)} title="Edit">
+      <Button variant="ghost" size="icon" className="size-8" onClick={() => openEdit(row)} title="Ubah">
         <Pencil className="size-3.5" />
       </Button>
       <DeleteConfirm

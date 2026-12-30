@@ -2,22 +2,15 @@
 
 import { useEffect, useRef } from "react";
 
-/**
- * Client-side view counter (ISR FIX 2026-12-03).
- *
- * Di-mount oleh halaman detail (blog/portfolio) yang kini di-cache ISR.
- * RSC tidak boleh menulis DB saat cached, jadi increment viewCount
- * dilakukan dari browser sekali per kunjungan halaman.
- *
- * - `fired` ref: guard dedup (React StrictMode double-invoke effect di dev).
- * - `keepalive: true`: request tetap terkirim walau tab langsung ditutup.
- */
+import { useAnalyticsConsent } from "./cookie-consent";
 export function ViewCounter({ slug, type = "post" }: { slug: string; type?: "post" | "portfolio" }) {
-  const fired = useRef(false);
+  const consent = useAnalyticsConsent();
+  const fired = useRef<string | null>(null);
 
   useEffect(() => {
-    if (fired.current) return;
-    fired.current = true;
+    const key = type + ":" + slug;
+    if (consent !== "accepted" || fired.current === key) return;
+    fired.current = key;
 
     fetch("/api/views", {
       method: "POST",
@@ -27,7 +20,7 @@ export function ViewCounter({ slug, type = "post" }: { slug: string; type?: "pos
     }).catch(() => {
       /* fire-and-forget — kegagalan tracking tidak boleh mengganggu UX */
     });
-  }, [slug, type]);
+  }, [consent, slug, type]);
 
   return null;
 }

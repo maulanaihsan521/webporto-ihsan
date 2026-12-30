@@ -1,29 +1,8 @@
-/**
- * OG Image helper — pusat logika og:image untuk seluruh situs.
- *
- * MASALAH YANG DIPERBAIKI (Task 22):
- * 1. og:image fallback sebelumnya absolut dari NEXT_PUBLIC_SITE_URL (domain lama
- *    vercel.app yang menjawab 308 redirect). WhatsApp/Facebook TIDAK mengikuti
- *    redirect og:image → preview gambar gagal muncul saat link dibagikan.
- *    SOLUSI: semua og:image berupa RELATIVE path — Next.js me-resolve-nya
- *    terhadap `metadataBase` (root layout, diambil dari request headers runtime)
- *    sehingga selalu domain yang benar tanpa redirect.
- * 2. Cover artikel via Supabase ~2MB PNG — melebihi batas preview WhatsApp
- *    (~300KB). SOLUSI: cover Supabase diarahkan ke proxy /api/og-image yang
- *    me-resize + kompres jadi JPG < 300KB.
- *
- * FIX 2026-09-17 (preview OG tidak muncul di sosial media):
- * Path LOKAL (mis. "/uploads/banner.webp") sebelumnya disajikan mentah —
- * file .webp terkirim sebagai image/webp. WhatsApp TIDAK merender preview
- * WebP (hanya JPEG/PNG/GIF) → link halaman portfolio/about/contact (semua
- * yang og:image-nya aset lokal) tidak memunculkan gambar saat dibagikan.
- * SOLUSI: path lokal kini juga melewati proxy `/api/og-image?p=...` yang
- * mengonversi ke JPEG 1200x630 < 300KB — termasuk fallback default situs.
- */
+import { portraitSource } from "./portrait";
 
-export const DEFAULT_OG_IMAGE = "/uploads/og-default.webp";
-/** URL og:image default siap-meta (via proxy, selalu JPEG). */
-export const DEFAULT_OG_IMAGE_URL = `/api/og-image?p=${encodeURIComponent(DEFAULT_OG_IMAGE)}`;
+// Pre-sized JPEG for static pages. Keep custom artwork on the image proxy.
+export const DEFAULT_OG_IMAGE = "/uploads/ihsan-portfolio.jpg";
+export const DEFAULT_OG_IMAGE_URL = DEFAULT_OG_IMAGE;
 export const OG_IMAGE_WIDTH = 1200;
 export const OG_IMAGE_HEIGHT = 630;
 
@@ -42,7 +21,7 @@ function localOgProxyPath(path: string): string {
  * Hasil SELALU berupa relative path (kecuali URL eksternal non-Supabase)
  * supaya di-resolve metadataBase → domain runtime yang benar.
  *
- * - null/undefined/kosong → default og image situs (via proxy, JPEG)
+ * - null/undefined/kosong → gambar JPEG bawaan situs
  * - path lokal ("/uploads/..") → proxy terkompresi `/api/og-image?p=...`
  *   (FIX 2026-09-17: .webp lokal tidak dirender WhatsApp sebagai preview)
  * - URL Supabase → proxy terkompresi `/api/og-image?u=...` (JPG < 300KB)
@@ -50,7 +29,7 @@ function localOgProxyPath(path: string): string {
  */
 export function ogImageFor(src?: string | null): string {
   const value = (src ?? "").trim();
-  if (!value) return DEFAULT_OG_IMAGE_URL;
+  if (!value || value === DEFAULT_OG_IMAGE) return DEFAULT_OG_IMAGE_URL;
   // Guard anti proxy ganda: nilai yang sudah berupa path proxy relatif
   // (mis. tersimpan di DB oleh admin) tidak di-proxy ulang — kalau tidak,
   // proxy mem-fetch dirinya sendiri dan mengonversi gambar dua kali.
@@ -82,7 +61,7 @@ export function absoluteOgImage(src: string | null | undefined, baseUrl: string)
 /**
  * Normalisasi og:image dari ADMIN SEO SETTING (seo_og_image) — nilainya
  * bebas: URL Supabase, URL absolut domain lama, atau path relatif.
- * - kosong → default situs (via proxy)
+ * - kosong → gambar JPEG bawaan situs
  * - path relatif → proxy terkompresi (FIX 2026-09-17: konversi WebP → JPEG)
  * - URL Supabase → proxy terkompresi (WhatsApp < 300KB)
  * - URL absolut aset /uploads di host BERBEDA dari runtime (mis. domain lama
@@ -92,7 +71,9 @@ export function absoluteOgImage(src: string | null | undefined, baseUrl: string)
  */
 export function adminOgImageFor(value: string | null | undefined, runtimeOrigin: string): string {
   const v = (value ?? "").trim();
-  if (!v) return DEFAULT_OG_IMAGE_URL;
+  if (!v || portraitSource(v) === "/ihsan-cutout.webp" || v.split(/[?#]/)[0].endsWith("/brand/ihsan-portfolio-v1.jpg")) {
+    return DEFAULT_OG_IMAGE_URL;
+  }
   if (v.startsWith("/")) return ogImageFor(v);
   try {
     const u = new URL(v);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   Plus, Pencil, Trash2, Loader2, Code2, Star, Sparkles,
@@ -12,7 +12,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Slider } from "@/components/ui/slider";
-import { Progress } from "@/components/ui/progress";
 import {
   Select,
   SelectContent,
@@ -110,6 +109,62 @@ const EMPTY_FORM: FormState = {
   order: "0",
 };
 
+function SkillPercentage({ row }: { row: SkillRow }) {
+  const router = useRouter();
+  const [draft, setDraft] = useState<number | null>(null);
+  const [saving, startSaving] = useTransition();
+  const queue = useRef<{ running: boolean; latest: number }>({ running: false, latest: row.percentage });
+  const value = draft ?? row.percentage;
+
+  function save(next: number) {
+    // Keyboard steps can arrive while the previous PUT is in flight. Keep
+    // the thumb focusable and serialize writes so the last position wins.
+    const pending = queue.current;
+    pending.latest = next;
+    if (pending.running) return;
+    pending.running = true;
+    startSaving(async () => {
+      try {
+        let saved = row.percentage;
+        while (saved !== pending.latest) {
+          const percentage = pending.latest;
+          const response = await fetch(`/api/admin/skills/${row.id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ percentage }),
+          });
+          if (!response.ok) throw new Error();
+          saved = percentage;
+        }
+      } catch {
+        toast.error("Persentase gagal disimpan. Coba lagi.");
+      } finally {
+        pending.running = false;
+        startSaving(() => {
+          router.refresh();
+          setDraft((current) => current === pending.latest ? null : current);
+        });
+      }
+    });
+  }
+
+  return (
+    <div aria-busy={saving} className="flex w-full max-w-60 items-center gap-3 sm:min-w-36">
+      <Slider
+        value={[value]}
+        min={0}
+        max={100}
+        step={5}
+        onValueChange={([next]) => setDraft(next)}
+        onValueCommit={([next]) => save(next)}
+        className="h-9 min-w-0 flex-1"
+        aria-label={`Persentase ${row.name}`}
+      />
+      <span className="w-10 text-right text-sm font-medium tabular-nums">{value}%</span>
+    </div>
+  );
+}
+
 export function SkillsManager({ data }: { data: SkillRow[] }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -201,26 +256,11 @@ export function SkillsManager({ data }: { data: SkillRow[] }) {
     }
   };
 
-  // Inline percentage edit (nice-to-have)
-  const handleInlinePercentage = async (row: SkillRow, value: number) => {
-    try {
-      const res = await fetch(`/api/admin/skills/${row.id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ percentage: value }),
-      });
-      if (!res.ok) throw new Error("Gagal memperbarui persentase");
-      router.refresh();
-    } catch (e: any) {
-      toast.error(e?.message || "Gagal");
-    }
-  };
-
   const columns: Column<SkillRow>[] = useMemo(
     () => [
       {
         key: "name",
-        header: "Skill",
+        header: "Keahlian",
         sortable: true,
         render: (row) => (
           <div className="flex items-center gap-2">
@@ -245,7 +285,7 @@ export function SkillsManager({ data }: { data: SkillRow[] }) {
       },
       {
         key: "level",
-        header: "Level",
+        header: "Tingkat",
         render: (row) => {
           const opt = LEVEL_OPTIONS.find((l) => l.value === row.level);
           return (
@@ -260,19 +300,7 @@ export function SkillsManager({ data }: { data: SkillRow[] }) {
         header: "Persentase",
         sortable: true,
         render: (row) => (
-          <div className="flex items-center gap-2 min-w-[160px]">
-            <Progress value={row.percentage} className="flex-1 h-2" />
-            <span className="text-xs tabular-nums font-medium w-9 text-right">{row.percentage}%</span>
-            <Slider
-              value={[row.percentage]}
-              min={0}
-              max={100}
-              step={5}
-              onValueCommit={(v) => handleInlinePercentage(row, v[0])}
-              className="w-24"
-              aria-label={`Persentase ${row.name}`}
-            />
-          </div>
+          <SkillPercentage key={row.id} row={row} />
         ),
       },
       {
@@ -300,7 +328,7 @@ export function SkillsManager({ data }: { data: SkillRow[] }) {
 
   const actions = (row: SkillRow) => (
     <>
-      <Button variant="ghost" size="icon" className="size-8" onClick={() => openEdit(row)} title="Edit">
+      <Button variant="ghost" size="icon" className="size-8" onClick={() => openEdit(row)} title="Ubah">
         <Pencil className="size-3.5" />
       </Button>
       <DeleteConfirm
@@ -319,12 +347,12 @@ export function SkillsManager({ data }: { data: SkillRow[] }) {
   return (
     <div>
       <AdminPageHeader
-        title="Skills"
-        description={`${data.length} skill terdaftar`}
+        title="Keahlian"
+        description={`${data.length} keahlian terdaftar`}
         icon={Code2}
         action={
           <Button onClick={openCreate} className="rounded-xl">
-            <Plus className="size-4" /> Tambah Skill
+            <Plus className="size-4" /> Tambah keahlian
           </Button>
         }
       />
@@ -334,7 +362,7 @@ export function SkillsManager({ data }: { data: SkillRow[] }) {
         columns={columns}
         actions={actions}
         searchKeys={["name", "category", "description"]}
-        searchPlaceholder="Cari skill..."
+        searchPlaceholder="Cari keahlian"
         pageSize={10}
       />
 
@@ -417,10 +445,10 @@ export function SkillsManager({ data }: { data: SkillRow[] }) {
 
             <div className="space-y-2 sm:col-span-2">
               <div className="flex items-center justify-between">
-                <Label htmlFor="sk-percentage">Persentase: <span className="font-semibold text-primary">{form.percentage}%</span></Label>
+                <Label id="sk-percentage-label">Persentase <span className="font-semibold text-primary">{form.percentage}%</span></Label>
               </div>
               <Slider
-                id="sk-percentage"
+                aria-labelledby="sk-percentage-label"
                 value={[form.percentage]}
                 min={0}
                 max={100}

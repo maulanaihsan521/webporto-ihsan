@@ -29,6 +29,11 @@ type Settings = Record<string, string>;
 
 type GroupKey = "GENERAL" | "PROFILE" | "SOCIAL" | "STATS" | "THEME" | "PRICING";
 
+const GROUP_NAMES: Record<GroupKey, string> = {
+  GENERAL: "Umum", PROFILE: "Profil", SOCIAL: "Media sosial", STATS: "Statistik",
+  THEME: "Tema", PRICING: "Harga",
+};
+
 const GROUP_FIELDS: Record<GroupKey, { key: string; label: string; type: "text" | "textarea" | "number" | "switch" | "color" | "media" | "select"; placeholder?: string; options?: { value: string; label: string }[] }[]> = {
   GENERAL: [
     { key: "site_name", label: "Nama Situs", type: "text", placeholder: "Maulana Ihsan Rohim" },
@@ -325,7 +330,7 @@ export function SettingsManager({ settings }: { settings: Settings }) {
       />
 
       <Tabs value={active} onValueChange={(v) => setActive(v as GroupKey)}>
-        <TabsList className="rounded-xl h-auto p-1 flex flex-wrap gap-1">
+        <TabsList className="rounded-xl w-full h-auto p-1 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-1">
           {(Object.keys(GROUP_FIELDS) as GroupKey[]).map((g) => {
             const Icon = GROUP_ICONS[g];
             return (
@@ -335,7 +340,7 @@ export function SettingsManager({ settings }: { settings: Settings }) {
                 className="rounded-lg px-3 py-1.5 flex items-center gap-1.5"
               >
                 <Icon className="size-3.5" />
-                <span className="hidden sm:inline">{g.charAt(0) + g.slice(1).toLowerCase()}</span>
+                <span>{GROUP_NAMES[g]}</span>
               </TabsTrigger>
             );
           })}
@@ -356,7 +361,7 @@ export function SettingsManager({ settings }: { settings: Settings }) {
                       return <Icon className="size-4" />;
                     })()}
                   </div>
-                  <h3 className="font-semibold">Konfigurasi {g.charAt(0) + g.slice(1).toLowerCase()}</h3>
+                  <h2 className="font-semibold">{GROUP_NAMES[g]}</h2>
                 </div>
                 <div className={`grid grid-cols-1 sm:grid-cols-2 gap-4 ${g === "PROFILE" || g === "GENERAL" ? "" : ""}`}>
                   {GROUP_FIELDS[g].map((f) => (
@@ -375,7 +380,7 @@ export function SettingsManager({ settings }: { settings: Settings }) {
 
               {/* Helper side card */}
               <Card className="glass rounded-2xl p-5 h-fit space-y-3">
-                <h4 className="text-sm font-semibold">Tips</h4>
+                <h3 className="text-sm font-semibold">Tips</h3>
                 {g === "GENERAL" && (
                   <ul className="text-xs text-muted-foreground space-y-1.5 list-disc pl-4">
                     <li><b>Nama Situs</b> digunakan untuk judul dan brand.</li>

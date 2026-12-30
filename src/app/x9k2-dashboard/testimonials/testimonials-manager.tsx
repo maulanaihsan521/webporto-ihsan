@@ -192,7 +192,7 @@ export function TestimonialsManager({ data }: { data: TestimonialRow[] }) {
       },
       {
         key: "rating",
-        header: "Rating",
+        header: "Nilai",
         sortable: true,
         render: (row) => (
           <div className="flex items-center gap-1.5">
@@ -235,7 +235,7 @@ export function TestimonialsManager({ data }: { data: TestimonialRow[] }) {
 
   const actions = (row: TestimonialRow) => (
     <>
-      <Button variant="ghost" size="icon" className="size-8" onClick={() => openEdit(row)} title="Edit">
+      <Button variant="ghost" size="icon" className="size-8" onClick={() => openEdit(row)} title="Ubah">
         <Pencil className="size-3.5" />
       </Button>
       <DeleteConfirm

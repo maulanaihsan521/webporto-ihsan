@@ -10,15 +10,29 @@ let cache: Settings | null = null;
 let cacheTime = 0;
 const TTL = 5_000; // 5 seconds — short enough that changes appear quickly
 
+let pending: Promise<Settings> | null = null;
+let revision = 0;
+
 export async function getSettings(): Promise<Settings> {
-  const now = Date.now();
-  if (cache && now - cacheTime < TTL) return cache;
+  if (cache && Date.now() - cacheTime < TTL) return cache;
+  if (!pending) {
+    const requested = revision;
+    pending = readSettings(requested).finally(() => {
+      if (requested === revision) pending = null;
+    });
+  }
+  return pending;
+}
+
+async function readSettings(requested: number): Promise<Settings> {
   try {
-    const rows = await db.setting.findMany();
+    const rows = await db.setting.findMany({ select: { key: true, value: true } });
     const map: Settings = {};
     for (const r of rows) map[r.key] = r.value;
-    cache = map;
-    cacheTime = now;
+    if (requested === revision) {
+      cache = map;
+      cacheTime = Date.now();
+    }
     return map;
   } catch {
     // ISR/PERF FIX: Jangan crash saat DB tidak terjangkau (mis. build-time
@@ -29,8 +43,7 @@ export async function getSettings(): Promise<Settings> {
     if (cache) return cache;
     return {
       owner_name: "Maulana Ihsan Rohim",
-      site_tagline:
-        "Helping businesses grow through digital marketing, creative content, technology, and financial market insights.",
+      site_tagline: "Website, foto, video, dan pemasaran digital",
       // market_section undefined → isMarketEnabled() default ON (perilaku sama
       // seperti settings kosong dari DB).
     };
@@ -55,7 +68,7 @@ export async function setSetting(key: string, value: string, group = "GENERAL", 
     create: { key, value, group, type },
     update: { value, group, type },
   });
-  cache = null; // invalidate
+  clearSettingsCache();
 }
 
 export async function setSettings(items: { key: string; value: string; group?: string; type?: string }[]) {
@@ -66,10 +79,12 @@ export async function setSettings(items: { key: string; value: string; group?: s
       update: { value: item.value, group: item.group, type: item.type },
     });
   }
-  cache = null;
+  clearSettingsCache();
 }
 
 export function clearSettingsCache() {
   cache = null;
   cacheTime = 0;
+  pending = null;
+  revision++;
 }

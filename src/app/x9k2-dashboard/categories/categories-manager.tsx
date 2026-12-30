@@ -33,9 +33,9 @@ interface CategoryRow {
 
 const TYPE_STYLES: Record<string, { label: string; icon: any; color: string }> = {
   BLOG: { label: "Blog", icon: FileText, color: "bg-amber-500/15 text-amber-600" },
-  PORTFOLIO: { label: "Portfolio", icon: Briefcase, color: "bg-teal-500/15 text-teal-600" },
-  CERTIFICATE: { label: "Certificate", icon: Award, color: "bg-violet-500/15 text-violet-600" },
-  GALLERY: { label: "Gallery", icon: ImageIcon, color: "bg-rose-500/15 text-rose-600" },
+  PORTFOLIO: { label: "Portofolio", icon: Briefcase, color: "bg-teal-500/15 text-teal-600" },
+  CERTIFICATE: { label: "Sertifikat", icon: Award, color: "bg-violet-500/15 text-violet-600" },
+  GALLERY: { label: "Galeri", icon: ImageIcon, color: "bg-rose-500/15 text-rose-600" },
 };
 
 export function CategoriesManager({ data }: { data: CategoryRow[] }) {
@@ -102,7 +102,7 @@ export function CategoriesManager({ data }: { data: CategoryRow[] }) {
   return (
     <div>
       <AdminPageHeader
-        title="Categories"
+        title="Kategori"
         description={`${data.length} kategori terdaftar`}
         icon={FolderTree}
         action={
@@ -112,7 +112,7 @@ export function CategoriesManager({ data }: { data: CategoryRow[] }) {
         }
       />
 
-      <div className="grid-cols-1 grid gap-4 sm:grid-cols-3 mb-6">
+      <div className="studio-totals grid grid-cols-3 gap-2 sm:gap-4 mb-6">
         <Card className="rounded-2xl p-5 glass">
           <div className="size-10 rounded-xl bg-primary/15 flex items-center justify-center text-primary mb-3">
             <FolderTree className="size-5" />
@@ -143,7 +143,7 @@ export function CategoriesManager({ data }: { data: CategoryRow[] }) {
           placeholder="Cari kategori..."
           className="rounded-xl max-w-xs"
         />
-        <div className="flex gap-1">
+        <div className="flex flex-wrap gap-1">
           <Button variant={typeFilter === "all" ? "default" : "outline"} size="sm" className="rounded-xl" onClick={() => setTypeFilter("all")}>Semua</Button>
           {Object.entries(TYPE_STYLES).map(([key, val]) => (
             <Button key={key} variant={typeFilter === key ? "default" : "outline"} size="sm" className="rounded-xl" onClick={() => setTypeFilter(key)}>
@@ -167,15 +167,15 @@ export function CategoriesManager({ data }: { data: CategoryRow[] }) {
                   </div>
                   <Badge variant="secondary" className="rounded-full text-[10px]">{style.label}</Badge>
                 </div>
-                <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <Button size="icon" variant="ghost" className="size-7 rounded-lg" onClick={() => openEdit(cat)}>
+                <div className="flex gap-1">
+                  <Button aria-label={`Ubah kategori ${cat.name}`} size="icon" variant="ghost" className="size-7 rounded-lg" onClick={() => openEdit(cat)}>
                     <Pencil className="size-3.5" />
                   </Button>
                   <DeleteConfirm
                     onConfirm={() => remove(cat.id)}
                     title="Hapus kategori?"
                     description={`Kategori "${cat.name}" akan dihapus.${total > 0 ? " Ada " + total + " item terkait." : ""}`}
-                    trigger={<Button size="icon" variant="ghost" className="size-7 rounded-lg text-red-500"><Trash2 className="size-3.5" /></Button>}
+                    trigger={<Button aria-label={`Hapus kategori ${cat.name}`} size="icon" variant="ghost" className="size-7 rounded-lg text-red-500"><Trash2 className="size-3.5" /></Button>}
                   />
                 </div>
               </div>
@@ -183,10 +183,10 @@ export function CategoriesManager({ data }: { data: CategoryRow[] }) {
               <p className="text-xs text-muted-foreground mb-2">/{cat.slug}</p>
               {cat.description && <p className="text-xs text-muted-foreground line-clamp-2 mb-2">{cat.description}</p>}
               <div className="flex flex-wrap gap-1.5 text-[10px]">
-                {cat.counts.posts > 0 && <Badge className="bg-amber-500/10 text-amber-600 border-0">{cat.counts.posts} post</Badge>}
-                {cat.counts.portfolios > 0 && <Badge className="bg-teal-500/10 text-teal-600 border-0">{cat.counts.portfolios} port</Badge>}
-                {cat.counts.certificates > 0 && <Badge className="bg-violet-500/10 text-violet-600 border-0">{cat.counts.certificates} cert</Badge>}
-                {cat.counts.galleries > 0 && <Badge className="bg-rose-500/10 text-rose-600 border-0">{cat.counts.galleries} gal</Badge>}
+                {cat.counts.posts > 0 && <Badge className="bg-amber-500/10 text-amber-600 border-0">{cat.counts.posts} artikel</Badge>}
+                {cat.counts.portfolios > 0 && <Badge className="bg-teal-500/10 text-teal-600 border-0">{cat.counts.portfolios} proyek</Badge>}
+                {cat.counts.certificates > 0 && <Badge className="bg-violet-500/10 text-violet-600 border-0">{cat.counts.certificates} sertifikat</Badge>}
+                {cat.counts.galleries > 0 && <Badge className="bg-rose-500/10 text-rose-600 border-0">{cat.counts.galleries} media</Badge>}
               </div>
             </Card>
           );

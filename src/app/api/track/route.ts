@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { isVisitPath } from "@/lib/visit-labels";
+import { isSafeHttpUrl, startOfJakartaDay } from "@/lib/utils";
 import {
   checkRateLimit,
   rateLimitResponse,
@@ -62,10 +64,7 @@ async function maybeCleanupOldVisitors() {
 function isValidPath(path: string): boolean {
   if (!path || typeof path !== "string") return false;
   if (path.length > MAX_PATH_LENGTH) return false;
-  if (!path.startsWith("/")) return false;
-  // Block obvious injection attempts
-  if (/[<>"'`]/.test(path)) return false;
-  return true;
+  return isVisitPath(path);
 }
 
 // Valid session ID format (alphanumeric, reasonable length)
@@ -110,18 +109,21 @@ export async function POST(req: NextRequest) {
 
     // 6. Detect device
     let device = "DESKTOP";
-    if (/mobile|android|iphone/i.test(userAgent)) device = "MOBILE";
-    else if (/tablet|ipad/i.test(userAgent)) device = "TABLET";
+    if (/tablet|ipad/i.test(userAgent) || (/android/i.test(userAgent) && !/mobile/i.test(userAgent))) {
+      device = "TABLET";
+    } else if (/mobile|android|iphone/i.test(userAgent)) {
+      device = "MOBILE";
+    }
 
-    // 7. Detect browser
+    // Chrome and Safari tokens also appear in Edge and on iOS.
     let browser = "OTHER";
-    if (/chrome/i.test(userAgent)) browser = "CHROME";
-    else if (/firefox/i.test(userAgent)) browser = "FIREFOX";
+    if (/edge|edg(?:a|ios)?\//i.test(userAgent)) browser = "EDGE";
+    else if (/firefox|fxios/i.test(userAgent)) browser = "FIREFOX";
+    else if (/chrome|crios/i.test(userAgent)) browser = "CHROME";
     else if (/safari/i.test(userAgent)) browser = "SAFARI";
-    else if (/edge|edg/i.test(userAgent)) browser = "EDGE";
 
     // 8. Sanitize referrer (truncate if too long)
-    const safeReferrer = referrer && typeof referrer === "string"
+    const safeReferrer = typeof referrer === "string" && isSafeHttpUrl(referrer)
       ? referrer.slice(0, 500)
       : null;
 
@@ -142,8 +144,7 @@ export async function POST(req: NextRequest) {
     // 11. DEEP REVIEW FIX: Use upsert to fix race condition
     // Sebelumnya: findFirst lalu update/create — race condition bisa miss count
     // Sekarang: atomic upsert dengan composite unique constraint
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const today = startOfJakartaDay();
 
     try {
       // Coba upsert dengan composite unique (date + path)

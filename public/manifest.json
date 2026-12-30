@@ -1,11 +1,11 @@
 {
   "name": "Maulana Ihsan Rohim",
   "short_name": "Maulana Ihsan",
-  "description": "Portfolio profesional Maulana Ihsan Rohim — Digital Marketing, Social Media, Photo & Video, Financial Market Analyst",
+  "description": "Karya Maulana Ihsan Rohim dalam pengembangan website, fotografi, produksi video, dan pemasaran digital.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F8F6F2",
-  "theme_color": "#f59e0b",
+  "background_color": "#fafaf8",
+  "theme_color": "#204ae1",
   "orientation": "portrait-primary",
   "icons": [
     {
@@ -27,7 +27,7 @@
       "purpose": "any maskable"
     }
   ],
-  "categories": ["business", "productivity", "finance"],
+  "categories": ["photography", "business", "productivity"],
   "lang": "id",
   "dir": "ltr"
 }

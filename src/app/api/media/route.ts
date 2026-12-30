@@ -52,13 +52,6 @@ export async function POST(req: NextRequest) {
     const files = formData.getAll("files") as File[];
     const folder = (formData.get("folder") as string) || "/";
 
-    // Ensure upload directories exist
-    for (const dir of [PUBLIC_UPLOAD_DIR, TMP_UPLOAD_DIR]) {
-      if (!existsSync(dir)) {
-        try { await mkdir(dir, { recursive: true }); } catch {}
-      }
-    }
-
     // ITERATION 2026-08-26: Explicit type annotation untuk fix TS inference
     // error (sebelumnya `results = []` di-infer sebagai `never[]`).
     type UploadResult = { name: string; error: string } | {
@@ -137,6 +130,7 @@ export async function POST(req: NextRequest) {
 
         // Try /tmp/uploads (serverless writable)
         try {
+          await mkdir(TMP_UPLOAD_DIR, { recursive: true });
           const tmpPath = path.join(TMP_UPLOAD_DIR, filename);
           await writeFile(tmpPath, buffer);
           written = true;
@@ -144,6 +138,7 @@ export async function POST(req: NextRequest) {
 
         // Also try public/uploads (local dev)
         try {
+          await mkdir(PUBLIC_UPLOAD_DIR, { recursive: true });
           const publicPath = path.join(PUBLIC_UPLOAD_DIR, filename);
           await writeFile(publicPath, buffer);
         } catch {}

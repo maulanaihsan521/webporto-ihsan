@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../styles/tokens.css";
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
@@ -12,7 +13,7 @@
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-jakarta);
   --font-mono: var(--font-geist-mono);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -49,170 +50,14 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-:root {
-  --radius: 0.75rem;
-  /* Light Mode — Warm Luxury Palette */
-  --background: #F8F6F2;          /* Warm Ivory */
-  --foreground: #1F1F1F;          /* Charcoal Black */
-  --card: #FFFFFF;                /* Pearl White */
-  --card-foreground: #1F1F1F;     /* Charcoal Black */
-  --popover: #FFFFFF;             /* Pearl White */
-  --popover-foreground: #1F1F1F;  /* Charcoal Black */
-  --primary: #D4A64A;             /* Champagne Gold */
-  --primary-foreground: #1F1F1F;  /* Charcoal Black (text on gold) */
-  --secondary: #F3EFE8;           /* Soft Linen */
-  --secondary-foreground: #1F1F1F;/* Charcoal Black */
-  --muted: #F3EFE8;               /* Soft Linen */
-  --muted-foreground: #8A857D;    /* Warm Gray */
-  --accent: #B68A3D;              /* Soft Bronze */
-  --accent-foreground: #F8F6F2;   /* Warm Ivory */
-  --destructive: #DC2626;
-  --border: #E8E0D4;              /* Light Sand */
-  --input: #E8E0D4;               /* Light Sand */
-  --ring: #D4A64A;                /* Champagne Gold */
-  --chart-1: #D4A64A;             /* Champagne Gold */
-  --chart-2: #B68A3D;             /* Soft Bronze */
-  --chart-3: #C6922E;             /* Rich Gold */
-  --chart-4: #8A857D;             /* Warm Gray */
-  --chart-5: #666666;             /* Slate Gray */
-  --sidebar: #F8F6F2;             /* Warm Ivory */
-  --sidebar-foreground: #1F1F1F;  /* Charcoal Black */
-  --sidebar-primary: #D4A64A;     /* Champagne Gold */
-  --sidebar-primary-foreground: #1F1F1F;
-  --sidebar-accent: #F3EFE8;      /* Soft Linen */
-  --sidebar-accent-foreground: #1F1F1F;
-  --sidebar-border: #E8E0D4;      /* Light Sand */
-  --sidebar-ring: #D4A64A;        /* Champagne Gold */
+[data-slot="card"], .glass, .glass-strong {
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  background-color: var(--card);
 }
-
-.dark {
-  /* Dark Mode — Slate navy (referensi user: bg #0f172a, card #1e293b)
-     Gradasi permukaan ala Tailwind Slate (makin "tinggi" makin terang):
-       bg #0F172A → sidebar #131C2E → card #1E293B → popover #243244 → secondary/muted #283548
-     Teks #F8FAFC (slate-50) + muted #94A3B8 (slate-400) — persis referensi.
-     Aksen emas kembali ke Champagne Gold #DCAF5E seperti awal (permintaan user). */
-  --background: #0F172A;          /* Slate-900 — bg referensi user */
-  --foreground: #F8FAFC;         /* Slate-50 — heading referensi */
-  --card: #1E293B;                /* Slate-800 — card referensi user */
-  --card-foreground: #F8FAFC;     /* Slate-50 */
-  --popover: #243244;             /* Floating surface — di atas card */
-  --popover-foreground: #F8FAFC;  /* Slate-50 */
-  --primary: #DCAF5E;             /* Champagne Gold (dark) — seperti awal */
-  --primary-foreground: #0F172A; /* Slate-900 (teks di atas gold, ala referensi) */
-  --secondary: #283548;           /* Elevated muted slate surface */
-  --secondary-foreground: #F8FAFC;/* Slate-50 */
-  --muted: #283548;               /* Elevated muted slate surface */
-  --muted-foreground: #94A3B8;    /* Slate-400 — body text referensi, kontras AA */
-  --accent: #C2963F;              /* Soft Bronze (dark) — seperti awal */
-  --accent-foreground: #F8FAFC;   /* Slate-50 */
-  --destructive: #DC2626;
-  --border: rgba(255, 255, 255, 0.08);  /* Border referensi — putih sangat halus */
-  --input: rgba(255, 255, 255, 0.10);
-  --ring: #DCAF5E;                /* Champagne Gold (dark) */
-  --chart-1: #DCAF5E;             /* Champagne Gold (dark) */
-  --chart-2: #C2963F;             /* Soft Bronze (dark) */
-  --chart-3: #C6922E;             /* Rich Gold */
-  --chart-4: #94A3B8;             /* Slate-400 */
-  --chart-5: #64748B;             /* Slate-500 */
-  --sidebar: #131C2E;             /* Sedikit di atas bg, di bawah card */
-  --sidebar-foreground: #F8FAFC;  /* Slate-50 */
-  --sidebar-primary: #DCAF5E;     /* Champagne Gold (dark) */
-  --sidebar-primary-foreground: #0F172A;
-  --sidebar-accent: #283548;      /* Elevated muted slate surface */
-  --sidebar-accent-foreground: #F8FAFC;
-  --sidebar-border: rgba(255, 255, 255, 0.08);
-  --sidebar-ring: #DCAF5E;        /* Champagne Gold (dark) */
-}
-
-/* ===== Dark Mode Ambience (premium polish — referensi user) =====
-   1. Glow biru-slate lembut di atas viewport — meniru "ambient lighting" referensi.
-   2. Glow emas SANGAT halus (opacity 5%) — kehangatan ala referensi hero.
-   3. Gelombang/blob dekoratif ada di komponen <DarkAmbience /> (layer -z-10).
-   fixed agar stabil saat scroll. */
-.dark body {
-  background-image:
-    radial-gradient(
-      ellipse 90% 50% at 50% -10%,
-      rgba(59, 91, 148, 0.22),
-      transparent 72%
-    ),
-    radial-gradient(
-      ellipse 90% 55% at 50% -12%,
-      rgba(251, 191, 36, 0.05),
-      transparent 70%
-    );
-  background-attachment: fixed;
-}
-
-body {
-  transition: background-color 0.35s ease, color 0.35s ease;
-  /* Ambience light — mesh warm sangat halus di seluruh viewport (fixed):
-     blob gold/bronze + counterpoint cool-gray tipis di bawah.
-     Memberi kedalaman + "bahan" yang ditangkap blur kartu glass (frosted)
-     — pola ala Stripe/Linear light. Peak tint tetap rendah agar karakter
-     Warm Ivory dominan dan tetap nyaman. */
-  background-image:
-    radial-gradient(
-      ellipse 90% 55% at 50% -12%,
-      rgba(212, 166, 74, 0.22),
-      transparent 68%
-    ),
-    radial-gradient(
-      ellipse 55% 40% at 100% 18%,
-      rgba(198, 146, 46, 0.12),
-      transparent 60%
-    ),
-    radial-gradient(
-      ellipse 50% 38% at 0% 45%,
-      rgba(182, 138, 61, 0.11),
-      transparent 62%
-    ),
-    radial-gradient(
-      ellipse 60% 45% at 50% 88%,
-      rgba(148, 177, 216, 0.1),
-      transparent 66%
-    );
-  background-attachment: fixed;
-}
-
-/* 3. Elevasi kartu (premium polish): Card asli border-0 + shadow tipis.
-      Light mode — paket "porcelain warm":
-      a. Edge 1px Light Sand transparan (definisi bentuk, tidak keras)
-      b. Inset top highlight 1px putih — cahaya dari atas (lit-from-above)
-      c. Shadow berlapis dgn tint hangat rgba(76,64,40) — senada palet ivory/gold
-      Hover: border menghangat ke arah gold + shadow sedikit dalam. */
-[data-slot="card"] {
-  border: 1px solid rgba(232, 224, 212, 0.6);
-  box-shadow:
-    0 1px 2px rgba(76, 64, 40, 0.04),
-    0 6px 20px rgba(76, 64, 40, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
-}
-[data-slot="card"]:hover {
-  border-color: rgba(212, 166, 74, 0.35);
-  box-shadow:
-    0 2px 4px rgba(76, 64, 40, 0.05),
-    0 12px 28px rgba(76, 64, 40, 0.09),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95);
-}
-
-/* 3b. Dark mode — paket "lit-from-above" slate (ala referensi user):
-      a. Edge 1px putih transparan sangat halus (referensi: rgba(255,255,255,0.08))
-      b. Inset top highlight 1px — cahaya dari atas ala kartu fisik premium
-      c. Shadow hitam berlapis (referensi: 0 25px 50px -12px rgba(0,0,0,0.5)) */
-.dark [data-slot="card"] {
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.30),
-    0 6px 20px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
-}
-.dark [data-slot="card"]:hover {
-  border-color: rgba(255, 255, 255, 0.16);
-  box-shadow:
-    0 2px 4px rgba(0, 0, 0, 0.35),
-    0 12px 32px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+.glass-strong {
+  background-color: color-mix(in srgb, var(--card) 94%, transparent);
+  backdrop-filter: blur(18px);
 }
 
 @layer base {
@@ -221,6 +66,7 @@ body {
   }
   body {
     @apply bg-background text-foreground;
+    font-family: var(--font-jakarta), system-ui, sans-serif;
     font-feature-settings: "rlig" 1, "calt" 1, "ss01" 1;
   }
   ::selection {
@@ -248,137 +94,16 @@ body {
   background-clip: padding-box;
 }
 
-/* ===== Solid border (for CTA cards) ===== */
-.animated-border {
-  position: relative;
-  background: var(--card);
-  border: 2px solid var(--primary);
-  border-radius: var(--radius-xl);
-}
-
-/* ===== Theme transition ===== */
-.theme-transition,
-.theme-transition * {
-  transition: background-color 0.4s ease, border-color 0.4s ease, color 0.3s ease !important;
-}
-
-/* ===== Glassmorphism ===== */
-/* Light mode — frosted glass asli: gradasi putih diagonal (variasi translucensi
-   = kesan lembar kaca) + blur + saturate. Blob mesh/ambience di belakangnya
-   terlihat samar menembus kaca. Edge putih luminous + inset highlight. */
-.glass {
-  background: linear-gradient(
-    160deg,
-    rgba(255, 255, 255, 0.62),
-    rgba(255, 255, 255, 0.3) 46%,
-    rgba(255, 255, 255, 0.55)
-  );
-  backdrop-filter: blur(16px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.75);
-  box-shadow:
-    0 1px 2px rgba(76, 64, 40, 0.05),
-    0 8px 24px rgba(76, 64, 40, 0.07),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.glass:hover {
-  border-color: rgba(255, 255, 255, 0.95);
-  box-shadow:
-    0 2px 4px rgba(76, 64, 40, 0.06),
-    0 14px 32px rgba(76, 64, 40, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95);
-  transform: translateY(-2px);
-}
-.glass-strong {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(24px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  box-shadow:
-    0 2px 6px rgba(76, 64, 40, 0.06),
-    0 12px 32px rgba(76, 64, 40, 0.09),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95);
-}
-
-/* Dark mode: glass jadi translucent navy (glassmorphism asli) — filter bar, banner,
-   elemen mengambang. Semi-transparan di atas bg navy + blur = depth premium.
-   ⚠️ border WAJIB dioverride: base .glass light membawa edge putih 0.75 —
-   tanpa override ini, navbar/kartu glass di dark tampak "bingkai putih tebal". */
-.dark .glass {
-  background: rgba(30, 41, 59, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow:
-    0 4px 16px rgba(0, 0, 0, 0.40),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
-}
-.dark .glass:hover {
-  border-color: rgba(255, 255, 255, 0.16);
-  box-shadow:
-    0 10px 28px rgba(0, 0, 0, 0.50),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
-.dark .glass-strong {
-  background: rgba(30, 41, 59, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  box-shadow:
-    0 8px 24px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
-
-/* ===== Solid text (no gradient) ===== */
-.text-gradient {
-  color: var(--primary);
-}
-.text-gradient-warm {
-  color: var(--accent);
-}
-
 /* ===== Solid background (no gradient) ===== */
 .animated-gradient {
   background: var(--background);
 }
 
-/* ===== Mesh background (di dalam kartu) ===== */
-/* Light mode: aktif — blob warna hangat dgn blur berat di dalam kartu.
-   Memberi "bahan" di balik kartu glass (efek frosted terlihat) + depth.
-   Dark mode: nonaktif — tampilan navy premium sudah disetujui apa adanya. */
 .mesh-bg {
-  display: block;
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background:
-    radial-gradient(
-      ellipse 45% 60% at 20% 20%,
-      rgba(212, 166, 74, 0.34),
-      transparent 70%
-    ),
-    radial-gradient(
-      ellipse 40% 55% at 80% 30%,
-      rgba(198, 146, 46, 0.24),
-      transparent 70%
-    ),
-    radial-gradient(
-      ellipse 50% 60% at 55% 85%,
-      rgba(148, 177, 216, 0.26),
-      transparent 72%
-    );
-  filter: blur(40px);
-}
-.dark .mesh-bg {
-  display: none;
-}
-
-/* ===== Typing cursor ===== */
-.typing-cursor::after {
-  content: "|";
-  animation: blink 1s step-end infinite;
-  color: var(--primary);
-  font-weight: 300;
-  margin-left: 2px;
-}
-@keyframes blink {
-  0%, 50% { opacity: 1; }
-  51%, 100% { opacity: 0; }
+  background: radial-gradient(ellipse at top right, var(--accent), transparent 68%);
 }
 
 /* ===== Card hover lift ===== */
@@ -406,35 +131,6 @@ body {
 @keyframes shimmer {
   0% { transform: translateX(-100%); }
   100% { transform: translateX(100%); }
-}
-
-/* ===== Marquee ===== */
-.marquee {
-  display: flex;
-  overflow: hidden;
-  user-select: none;
-  gap: 2rem;
-}
-.marquee-track {
-  display: flex;
-  gap: 2rem;
-  flex-shrink: 0;
-  min-width: 100%;
-  animation: marquee 30s linear infinite;
-}
-@keyframes marquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-100%); }
-}
-
-/* ===== Fade in on view ===== */
-.fade-in-up {
-  opacity: 0;
-  transform: translateY(20px);
-  animation: fadeInUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-@keyframes fadeInUp {
-  to { opacity: 1; transform: translateY(0); }
 }
 
 /* ===== Prose for blog ===== */
@@ -599,101 +295,6 @@ body {
   outline-offset: 2px;
 }
 
-/* ===== Hero Card — theme-aware (light in light mode, dark card in dark mode) ===== */
-/* In light mode: card follows global theme (white bg, dark text) + shadow hangat
-   berlapis (menggantikan shadow hitam pekat yang terasa berat/dingin). */
-.hero-card {
-  /* Default values (light mode) — inherit from global theme */
-  --hero-card-bg: var(--card);
-  --hero-card-fg: var(--foreground);
-  --hero-card-muted: var(--muted-foreground);
-  --hero-card-border: var(--border);
-  --hero-card-secondary: var(--secondary);
-  --hero-card-secondary-fg: var(--secondary-foreground);
-
-  background: var(--hero-card-bg);
-  color: var(--hero-card-fg);
-  border: 1px solid var(--hero-card-border);
-  border-radius: 1.75rem;
-  box-shadow:
-    0 2px 4px rgba(76, 64, 40, 0.04),
-    0 25px 50px -12px rgba(76, 64, 40, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  overflow: hidden;
-  position: relative;
-}
-
-/* Dark mode: override — selaras dengan sistem card global slate (#1E293B, di atas bg #0F172A).
-   Inset top highlight 1px memberi kesan "lit from above" ala kartu premium. */
-.dark .hero-card {
-  --hero-card-bg: #1E293B;
-  --hero-card-fg: #F8FAFC;
-  --hero-card-muted: #94A3B8;
-  --hero-card-border: rgba(255, 255, 255, 0.10);
-  --hero-card-secondary: #283548;
-  --hero-card-secondary-fg: #F8FAFC;
-  box-shadow:
-    0 25px 50px -12px rgba(0, 0, 0, 0.5),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
-
-/* Photo diagonal cut — sharp hard edge between text column (left) and photo (right).
-   Desktop hero only (mobile uses horizontal split with hard edge). */
-.hero-photo-blend {
-  clip-path: polygon(12% 0, 100% 0, 100% 100%, 0% 100%);
-}
-
-/* Headline — white text, gold accent for the name */
-.hero-headline {
-  color: var(--hero-card-fg);
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  line-height: 1.05;
-}
-
-/* Gold accent nama hero — memakai --primary: light = Champagne Gold #D4A64A,
-   dark = #DCAF5E (sesuai permintaan user, kembali seperti semula). */
-.hero-headline-accent {
-  color: var(--primary);
-}
-
-/* Social icon buttons */
-.hero-social-btn {
-  background: var(--hero-card-secondary);
-  border: 1px solid var(--hero-card-border);
-  color: var(--hero-card-muted);
-  transition: all 0.2s ease;
-}
-
-.hero-social-btn:hover {
-  background: rgba(212, 160, 23, 0.12);
-  border-color: rgba(212, 160, 23, 0.4);
-  color: var(--primary);
-  transform: translateY(-2px);
-}
-
-/* Button variants inside hero — visible on dark bg */
-.hero-btn-outline {
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: var(--hero-card-fg);
-}
-
-.hero-btn-outline:hover {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.35);
-}
-
-.hero-btn-ghost {
-  background: transparent;
-  color: var(--hero-card-muted);
-}
-
-.hero-btn-ghost:hover {
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--hero-card-fg);
-}
-
 /* ===== Service Card — horizontal ala referensi user =====
    Layout: teks kiri (icon + judul + deskripsi + checklist + CTA),
    foto tema kanan (~40%). Mobile: foto di atas (16:9), teks di bawah.
@@ -706,7 +307,7 @@ body {
   border-radius: 1.25rem;
   background: var(--card);
   color: var(--card-foreground);
-  border: 1px solid rgba(232, 224, 212, 0.6);
+  border: 1px solid var(--border);
   overflow: hidden;
   min-height: 17rem;
   box-shadow:
@@ -720,7 +321,7 @@ body {
 }
 .service-card:hover {
   transform: translateY(-3px);
-  border-color: rgba(212, 166, 74, 0.35);
+  border-color: var(--primary);
   box-shadow:
     0 2px 4px rgba(76, 64, 40, 0.06),
     0 18px 40px -12px rgba(76, 64, 40, 0.16),
@@ -765,19 +366,13 @@ body {
     inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 
-/* Kartu CTA — panel script emas lebih dominan */
-.service-card--cta .service-card-media {
-  flex-basis: 46%;
-}
-
 /* Mobile: stack — foto di atas (16:9), teks di bawah */
 @media (max-width: 639px) {
   .service-card {
     flex-direction: column-reverse;
     min-height: 0;
   }
-  .service-card-media,
-  .service-card--cta .service-card-media {
+  .service-card-media {
     flex: none;
     aspect-ratio: 16 / 9;
   }
@@ -785,138 +380,6 @@ body {
     padding: 1.25rem;
   }
 }
-
-/* ===== Site Ambience — wave shape / abstract wave (light & dark, STATIS) =====
-   Layer dekoratif fixed di belakang konten (komponen <SiteAmbience />, z -10).
-   Warna via CSS variables — LIGHT: soft gold/biru di atas Warm Ivory;
-   DARK: indigo/slate + dot putih. TANPA animasi (permintaan user:
-   gelombang tidak bergerak agar website ringan). */
-
-.amb-layer {
-  position: fixed;
-  inset: 0;
-  z-index: -10;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-/* Palet ambience — LIGHT (default, di atas Warm Ivory #F8F6F2):
-   wave gold lembut + counterpoint biru periwinkle, dot warm-gray halus. */
-:root {
-  --amb-dot: rgba(76, 64, 40, 0.13);
-  --amb-blob-a: radial-gradient(
-    circle at 55% 45%,
-    rgba(148, 177, 216, 0.20),
-    rgba(148, 177, 216, 0.10) 45%,
-    transparent 70%
-  );
-  --amb-blob-b: radial-gradient(
-    circle at 45% 55%,
-    rgba(212, 166, 74, 0.15),
-    transparent 65%
-  );
-  --amb-wave-top: rgba(148, 177, 216, 0.13);
-  --amb-wave-1: rgba(212, 166, 74, 0.14);
-  --amb-wave-2: rgba(148, 177, 216, 0.16);
-}
-
-/* Palet ambience — DARK (di atas Slate-900 #0F172A, ala referensi user):
-   wave indigo/biru-slate + garis emas, dot putih halus. */
-.dark {
-  --amb-dot: rgba(255, 255, 255, 0.14);
-  --amb-blob-a: radial-gradient(
-    circle at 55% 45%,
-    rgba(79, 70, 229, 0.17),
-    rgba(49, 46, 129, 0.11) 45%,
-    transparent 70%
-  );
-  --amb-blob-b: radial-gradient(
-    circle at 45% 55%,
-    rgba(220, 175, 94, 0.06),
-    transparent 65%
-  );
-  --amb-wave-top: rgba(148, 163, 184, 0.05);
-  --amb-wave-1: rgba(99, 102, 241, 0.09);
-  --amb-wave-2: rgba(59, 91, 148, 0.08);
-}
-
-/* Dot grid — kanan atas, memudar ke arah tengah */
-.amb-dot-grid {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: min(52vw, 720px);
-  height: min(42vh, 400px);
-  background-image: radial-gradient(var(--amb-dot) 1px, transparent 1.6px);
-  background-size: 26px 26px;
-  -webkit-mask-image: radial-gradient(
-    ellipse 95% 90% at 80% 8%,
-    black 18%,
-    transparent 75%
-  );
-  mask-image: radial-gradient(
-    ellipse 95% 90% at 80% 8%,
-    black 18%,
-    transparent 75%
-  );
-}
-
-/* Blob organik — radial-gradient murni (tanpa filter blur = murah performa) */
-.amb-blob {
-  position: absolute;
-  border-radius: 9999px;
-}
-.amb-blob-a {
-  left: -14vw;
-  bottom: -20vh;
-  width: 58vw;
-  height: 58vw;
-  max-width: 840px;
-  max-height: 840px;
-  background: var(--amb-blob-a);
-}
-.amb-blob-b {
-  right: -12vw;
-  top: -14vh;
-  width: 44vw;
-  height: 44vw;
-  max-width: 640px;
-  max-height: 640px;
-  background: var(--amb-blob-b);
-}
-
-/* Gelombang SVG — 200% lebar + path periodik (2 periode per viewBox)
-   supaya animasi translateX(-50%) looping mulus tanpa lompatan. */
-.amb-wave {
-  position: absolute;
-  left: 0;
-  display: block;
-  width: 200%;
-}
-.amb-wave-top {
-  top: 0;
-  height: 150px;
-}
-.amb-wave-b1 {
-  bottom: -6px;
-  height: 220px;
-}
-.amb-wave-b2 {
-  bottom: -10px;
-  height: 190px;
-}
-.amb-wave-top path {
-  fill: var(--amb-wave-top);
-}
-.amb-wave-b1 path {
-  fill: var(--amb-wave-1);
-}
-.amb-wave-b2 path {
-  fill: var(--amb-wave-2);
-}
-
-/* Gelombang STATIS (permintaan user) — tanpa animasi agar ringan;
-   layer 200% lebar hanya untuk pola periodik, kanan terpotong overflow:hidden. */
 
 /* ===== A11Y (Review 2026-12-03): hormati prefers-reduced-motion =====
    User yang mengaktifkan "reduce motion" di OS/browser tidak boleh
@@ -927,7 +390,7 @@ body {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
 }
@@ -965,73 +428,6 @@ h1, h2, h3, h4, h5, h6 {
 .safe-area-inset-bottom {
   height: calc(4rem + env(safe-area-inset-bottom, 0px));
   padding-bottom: env(safe-area-inset-bottom, 0px);
-}
-
-/* -- Reading progress bar via CSS scroll-driven animation
-      (guide: ui-atoms/scroll-progress-indicator.md). Komponen
-      ReadingProgress memasang fallback scroll listener HANYA di browser
-      tanpa animation-timeline. Bar informatif (fill scaleX, bukan motion
-      dekoratif) → sengaja tidak dibungkus prefers-reduced-motion. ---- */
-@supports (animation-timeline: scroll()) {
-  @keyframes grow-progress {
-    from { transform: scaleX(0); }
-    to { transform: scaleX(1); }
-  }
-  .reading-progress-bar {
-    transform-origin: 0 50%;
-    animation: grow-progress auto linear;
-    /* HARUS setelah shorthand `animation` (shorthand me-reset timeline) */
-    animation-timeline: scroll(root block);
-  }
-}
-
-/* -- Reveal on-scroll via CSS view() timeline
-      (guide: ui-behaviors/scroll-entry-exit-effects.md). Kelas ditambah
-      komponen SectionReveal pre-paint hanya di browser yang mendukung;
-      fallback IntersectionObserver tetap ada di komponen. ------------ */
-@media (prefers-reduced-motion: no-preference) {
-  @supports ((animation-timeline: view()) and (animation-range: entry)) {
-    @keyframes section-reveal-in {
-      from { opacity: 0; transform: translateY(20px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .section-reveal-css {
-      animation: section-reveal-in linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 60%;
-    }
-  }
-}
-
-/* -- Dropdown "More" di header: native popover + animasi top layer
-      (guide: ui-components/dialog.md Rule 3 — menu → popover attribute;
-      animate-to-from-top-layer.md untuk @starting-style). Light-dismiss
-      & Escape native; inset di-reset dari default UA popover (inset:0)
-      lalu di-anchor absolute ke tombolnya. --------------------------- */
-.popover-menu {
-  position: absolute;
-  inset: auto;
-  top: calc(100% + 8px);
-  right: 0;
-  margin: 0;
-  border: none;
-  width: max-content;
-  min-width: 11rem;
-  opacity: 0;
-  transform: translateY(-4px) scale(0.98);
-  transition:
-    opacity 150ms ease,
-    transform 150ms ease,
-    display 150ms allow-discrete,
-    overlay 150ms allow-discrete;
-}
-.popover-menu:popover-open {
-  opacity: 1;
-  transform: none;
-  @starting-style {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.98);
-  }
 }
 
 /* -- FAQ accordion native <details> (guide: ui-components/accordion.md):

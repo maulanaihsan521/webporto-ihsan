@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { contactLimits, contactSchema } from "@/lib/contact-fields";
 import { getSession } from "@/lib/auth";
 import {
   sanitizeInput,
@@ -114,12 +115,12 @@ export async function POST(req: NextRequest) {
 
     // 3. Parse body untuk WAF check
     const rawBody = await req.text();
-    let body: any;
+    let body: unknown;
     try {
       body = JSON.parse(rawBody);
     } catch {
       return NextResponse.json(
-        { error: "Invalid JSON body" },
+        { error: "Isi formulir tidak terbaca." },
         { status: 400 }
       );
     }
@@ -132,46 +133,50 @@ export async function POST(req: NextRequest) {
       return wafBlockedResponse(waf.reason || "blocked");
     }
 
-    // 5. Extract & validate fields
-    const { name, email, phone, subject, message } = body;
-
-    // 6. Validasi field wajib
-    if (!name || !email || !message) {
-      return NextResponse.json(
-        { error: "Name, email, and message are required" },
-        { status: 400 }
-      );
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ error: "Isi formulir tidak valid." }, { status: 400 });
+    }
+    const fields = body as Record<string, unknown>;
+    const input = contactSchema.safeParse({
+      ...fields,
+      phone: fields.phone ?? "",
+      subject: fields.subject ?? "",
+    });
+    if (!input.success) {
+      return NextResponse.json({ error: input.error.issues[0].message }, { status: 400 });
     }
 
-    // 7. Sanitasi semua input string (VULN-003 fix)
-    const sanitizedName = sanitizeInput(name, 100);
-    const sanitizedEmail = sanitizeInput(email, 255).toLowerCase();
-    const sanitizedPhone = phone ? sanitizeInput(phone, 20) : null;
-    const sanitizedSubject = subject ? sanitizeInput(subject, 200) : null;
-    const sanitizedMessage = sanitizeInput(message, 2000);
+    const { name, email, phone, subject, message } = input.data;
+    const sanitizedName = sanitizeInput(name, contactLimits.name);
+    const sanitizedEmail = sanitizeInput(email, contactLimits.email).toLowerCase();
+    const sanitizedPhone = phone ? sanitizeInput(phone, contactLimits.phone) : null;
+    const sanitizedSubject = subject ? sanitizeInput(subject, contactLimits.subject) : null;
+    // Retain paragraphs in a plain-text brief while stripping controls and HTML from each line.
+    const sanitizedMessage = message.split(/\r\n?|\n/)
+      .map(line => sanitizeInput(line, contactLimits.message)).join("\n").trim();
 
     // 8. Validasi format
     if (sanitizedName.length < 2) {
       return NextResponse.json(
-        { error: "Name must be at least 2 characters" },
+        { error: "Nama minimal 2 karakter." },
         { status: 400 }
       );
     }
     if (!isValidEmail(sanitizedEmail)) {
       return NextResponse.json(
-        { error: "Invalid email format" },
+        { error: "Format email tidak valid." },
         { status: 400 }
       );
     }
     if (sanitizedPhone && !isValidPhone(sanitizedPhone)) {
       return NextResponse.json(
-        { error: "Invalid phone format" },
+        { error: "Format nomor telepon tidak valid." },
         { status: 400 }
       );
     }
     if (sanitizedMessage.length < 10) {
       return NextResponse.json(
-        { error: "Message must be at least 10 characters" },
+        { error: "Pesan minimal 10 karakter." },
         { status: 400 }
       );
     }
@@ -200,7 +205,7 @@ export async function POST(req: NextRequest) {
   } catch (e) {
     console.error("[contact POST] Error:", e);
     return NextResponse.json(
-      { error: "Failed to send message" },
+      { error: "Pesan gagal dikirim. Coba lagi sebentar." },
       { status: 500 }
     );
   }
@@ -265,15 +270,15 @@ export async function PATCH(req: NextRequest) {
         where: { id },
         data: { reply: sanitizedReply, replied: true, replierId: session.id },
       });
-      // Audit: reply sent
-      logDataUpdated("Message", id, session.id, ip, `Replied to ${msg.name} <${msg.email}>`);
+      // Saves a local reply record. No email is sent by this endpoint.
+      logDataUpdated("Message", id, session.id, ip, `Balasan disimpan`);
       await db.activityLog.create({
         data: {
           action: "REPLY",
           entity: "Message",
           entityId: id,
           userId: session.id,
-          detail: `Replied to message from ${msg.name}`,
+          detail: `Balasan disimpan untuk pesan dari ${msg.name}`,
         },
       });
     } else {

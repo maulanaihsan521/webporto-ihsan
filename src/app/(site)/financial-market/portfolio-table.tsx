@@ -9,7 +9,6 @@ import {
   Tooltip,
   Legend,
 } from "recharts";
-import { motion } from "framer-motion";
 import {
   ArrowDownUp,
   ArrowUp,
@@ -37,11 +36,11 @@ type SortKey = "symbol" | "name" | "type" | "quantity" | "buyPrice" | "currentPr
 type SortDir = "asc" | "desc";
 
 const TYPE_BADGE: Record<string, string> = {
-  STOCK: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30",
-  CRYPTO: "bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/30",
-  FOREX: "bg-violet-500/15 text-violet-600 dark:text-violet-400 border-violet-500/30",
+  STOCK: "bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30",
+  CRYPTO: "bg-orange-500/15 text-orange-800 dark:text-orange-300 border-orange-500/30",
+  FOREX: "bg-violet-500/15 text-violet-800 dark:text-violet-300 border-violet-500/30",
   COMMODITY: "bg-yellow-500/15 text-yellow-600 dark:text-yellow-400 border-yellow-500/30",
-  INDEX: "bg-teal-500/15 text-teal-600 dark:text-teal-400 border-teal-500/30",
+  INDEX: "bg-teal-500/15 text-teal-800 dark:text-teal-300 border-teal-500/30",
 };
 
 const TYPE_LABEL: Record<string, string> = {
@@ -153,8 +152,7 @@ export function PortfolioTable({ holdings }: { holdings: HoldingItem[] }) {
         </div>
         <h3 className="text-lg font-semibold">Belum ada posisi portofolio</h3>
         <p className="max-w-md text-sm text-muted-foreground">
-          Pemegangan (holdings) akan ditampilkan di sini setelah ditambahkan
-          melalui dashboard admin.
+          Aku belum membagikan rincian kepemilikan di sini.
         </p>
       </div>
     );
@@ -170,13 +168,13 @@ export function PortfolioTable({ holdings }: { holdings: HoldingItem[] }) {
           label="Nilai Portofolio"
           value={formatNumber(Number(totals.value.toFixed(2)))}
           icon={<Wallet className="size-4" />}
-          accent="from-amber-500/15 to-amber-500/5 text-amber-600 dark:text-amber-400"
+          accent="from-amber-500/15 to-amber-500/5 text-amber-800 dark:text-amber-300"
         />
         <SummaryCard
           label="Total Modal"
           value={formatNumber(Number(totals.cost.toFixed(2)))}
           icon={<PieIcon className="size-4" />}
-          accent="from-teal-500/15 to-teal-500/5 text-teal-600 dark:text-teal-400"
+          accent="from-teal-500/15 to-teal-500/5 text-teal-800 dark:text-teal-300"
         />
         <SummaryCard
           label="Total P&L"
@@ -184,14 +182,14 @@ export function PortfolioTable({ holdings }: { holdings: HoldingItem[] }) {
           icon={pnlPositive ? <TrendingUp className="size-4" /> : <TrendingDown className="size-4" />}
           accent={
             pnlPositive
-              ? "from-emerald-500/15 to-emerald-500/5 text-emerald-600 dark:text-emerald-400"
-              : "from-rose-500/15 to-rose-500/5 text-rose-600 dark:text-rose-400"
+              ? "from-emerald-500/15 to-emerald-500/5 text-emerald-800 dark:text-emerald-300"
+              : "from-rose-500/15 to-rose-500/5 text-rose-800 dark:text-rose-300"
           }
           suffix={
             <span
               className={cn(
                 "ml-1 text-sm font-semibold",
-                pnlPositive ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400",
+                pnlPositive ? "text-emerald-800 dark:text-emerald-300" : "text-rose-800 dark:text-rose-300",
               )}
             >
               ({pnlPositive ? "+" : ""}
@@ -203,7 +201,7 @@ export function PortfolioTable({ holdings }: { holdings: HoldingItem[] }) {
           label="Win / Loss"
           value={`${totals.winners} / ${totals.losers}`}
           icon={<ArrowDownUp className="size-4" />}
-          accent="from-violet-500/15 to-violet-500/5 text-violet-600 dark:text-violet-400"
+          accent="from-violet-500/15 to-violet-500/5 text-violet-800 dark:text-violet-300"
         />
       </div>
 
@@ -269,7 +267,7 @@ export function PortfolioTable({ holdings }: { holdings: HoldingItem[] }) {
                         <div
                           className={cn(
                             "font-mono text-sm font-semibold",
-                            positive ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400",
+                            positive ? "text-emerald-800 dark:text-emerald-300" : "text-rose-800 dark:text-rose-300",
                           )}
                         >
                           {positive ? "+" : ""}
@@ -301,7 +299,7 @@ export function PortfolioTable({ holdings }: { holdings: HoldingItem[] }) {
                     <div
                       className={cn(
                         "font-mono text-sm font-bold",
-                        pnlPositive ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400",
+                        pnlPositive ? "text-emerald-800 dark:text-emerald-300" : "text-rose-800 dark:text-rose-300",
                       )}
                     >
                       {pnlPositive ? "+" : ""}
@@ -351,7 +349,7 @@ export function PortfolioTable({ holdings }: { holdings: HoldingItem[] }) {
                 </Pie>
                 <Tooltip
                   formatter={(v: number, n: string) => [
-                    `${formatNumber(Number(Number(v).toFixed(2)))} (${((Number(v) / totals.value) * 100).toFixed(1)}%)`,
+                    `${formatNumber(Number(Number(v).toFixed(2)))} (${(totals.value > 0 ? (Number(v) / totals.value) * 100 : 0).toFixed(1)}%)`,
                     n,
                   ]}
                   contentStyle={{
@@ -372,20 +370,16 @@ export function PortfolioTable({ holdings }: { holdings: HoldingItem[] }) {
               <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
                 Total
               </span>
-              <motion.span
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="font-mono text-base font-bold"
-              >
+              <span className="font-mono text-base font-bold">
                 <Counter to={Math.round(totals.value)} duration={1.4} />
-              </motion.span>
+              </span>
             </div>
           </div>
 
           {/* Allocation list */}
           <div className="mt-4 space-y-2">
             {donutData.map((d, i) => {
-              const pct = (d.value / totals.value) * 100;
+              const pct = totals.value > 0 ? (d.value / totals.value) * 100 : 0;
               return (
                 <div key={d.name} className="flex items-center gap-2 text-xs">
                   <span

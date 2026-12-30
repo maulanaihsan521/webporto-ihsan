@@ -16,22 +16,6 @@ const nextConfig: NextConfig = {
   // tracing (.nft.json files) and causes ENOENT build errors on Vercel.
   // Standalone output is only needed for self-hosted Docker deployments.
 
-  // ITERATION 2026-08-26: ignoreBuildErrors tetap true untuk sekarang.
-  // Sebelumnya coba set false untuk catch type errors, tapi build gagal
-  // di sandbox lokal karena (1) DB direct port di-block Supabase firewall,
-  // (2) Next.js 16 build worker tidak inherit env vars dari parent shell.
-  // Production Vercel tetap bisa build (env di-set di Vercel dashboard +
-  // Vercel IP allowlist di Supabase).
-  //
-  // TODO production: Set ignoreBuildErrors=false setelah migrate DB schema
-  // dan setup CI yang run dengan env vars lengkap. Type errors yang ter-silence:
-  //   - scripts/migrate-uploads-to-oss.ts (import path tidak resolve)
-  //   - scripts/restore-backup.ts (idem)
-  // Note: type errors ini sudah di-exclude dari build via tsconfig.json exclude.
-  typescript: {
-    ignoreBuildErrors: true,
-  },
-
   // ITERATION 2026-08-26: reactStrictMode aktif untuk catch subtle bugs
   // (double-effect untuk useEffect, deprecated lifecycle, dll).
   // Sebelumnya false — kemungkinan karena dev warning yang noisy.
@@ -61,6 +45,7 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "**.supabase.in" },
     ],
     formats: ["image/webp"],
+    deviceSizes: [360, 480, 560, 640, 750, 828, 960, 1080, 1200, 1440, 1920, 2560, 3840],
     qualities: [70, 75, 82],
   },
 

@@ -8,7 +8,8 @@ import { AdminPageHeader } from "@/components/admin/page-header";
 import { DataTable, type Column } from "@/components/admin/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { cn, getInitials, timeAgo, formatDateTime } from "@/lib/utils";
+import { cn, getInitials, formatDateTime } from "@/lib/utils";
+import { RelativeTime } from "@/components/relative-time";
 
 export interface ActivityRow {
   id: string;
@@ -95,7 +96,7 @@ export function ActivityLogManager({ data }: { data: ActivityRow[] }) {
       sortable: true,
       render: (row) => (
         <div className="flex flex-col">
-          <span className="text-sm">{timeAgo(row.createdAt)}</span>
+          <span className="text-sm"><RelativeTime date={row.createdAt} /></span>
           <span className="text-[11px] text-muted-foreground">{formatDateTime(row.createdAt)}</span>
         </div>
       ),
@@ -105,7 +106,7 @@ export function ActivityLogManager({ data }: { data: ActivityRow[] }) {
   return (
     <div>
       <AdminPageHeader
-        title="Activity Log"
+        title="Log aktivitas"
         description={`${data.length} aktivitas terbaru`}
         icon={Database}
       />

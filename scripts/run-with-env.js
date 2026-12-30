@@ -54,10 +54,13 @@ if (!cmd.includes("/") && !cmd.includes("\\")) {
   }
 }
 
-const child = spawn(binPath, args, {
+// Run Next directly so Windows paths with spaces never pass through cmd.exe.
+const runNext = cmd === "next";
+if (runNext) args.unshift(require.resolve("next/dist/bin/next"));
+const child = spawn(runNext ? process.execPath : binPath, args, {
   stdio: "inherit",
   env: process.env,
-  shell: process.platform === "win32",
+  shell: !runNext && process.platform === "win32",
 });
 
 child.on("exit", (code, signal) => {

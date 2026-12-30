@@ -7,7 +7,6 @@ import { TrendingUp,
   Wallet,
   ShieldAlert,
   ArrowRight,
-  Target,
   CalendarClock,
   Gauge,
   CircleDot,
@@ -17,11 +16,10 @@ import { TrendingUp,
   ArrowUpRight } from "lucide-react";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { getSettings } from "@/lib/settings";
+import { getSettings, isMarketEnabled } from "@/lib/settings";
 import { getBaseUrl } from "@/lib/server-site-config";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Table,
   TableHeader,
   TableBody,
@@ -30,6 +28,9 @@ import { Table,
   TableCell } from "@/components/ui/table";
 import { SectionReveal } from "@/components/motion-primitives";
 import { TradingViewWidget } from "@/components/tradingview-widget";
+import { MarketTabs } from "../market-tabs";
+import { OptimizedImage } from "@/components/optimized-image";
+import { NextStep } from "@/components/profile-sections";
 import { ChartWithSymbolPicker } from "../chart-picker";
 import { LazyMount } from "../lazy-mount";
 import { PortfolioTable, type HoldingItem } from "../portfolio-table";
@@ -38,15 +39,15 @@ import { DEFAULT_OG_IMAGE_URL } from "@/lib/og-image";
 
 export const metadata = {
   title: {
-    absolute: "Maulana Ihsan Rohim | Financial Market Analysis",
+    absolute: "Catatan pasar | Maulana Ihsan Rohim",
   },
   description:
-    "Pusat analisis pasar keuangan: chart real-time, watchlist, kalender ekonomi, berita pasar, portofolio, dan artikel edukasi trading & investasi.",
+    "Grafik, kalender ekonomi, dan catatan Maulana Ihsan Rohim saat mempelajari pasar keuangan.",
   alternates: { canonical: "/financial-market" },
   openGraph: {
-    title: "Maulana Ihsan Rohim | Financial Market Analysis",
+    title: "Catatan pasar | Maulana Ihsan Rohim",
     description:
-      "Pusat analisis pasar keuangan: chart real-time, watchlist, kalender ekonomi, berita pasar, portofolio, dan artikel edukasi trading & investasi.",
+      "Grafik, kalender ekonomi, dan catatan Maulana Ihsan Rohim saat mempelajari pasar keuangan.",
     type: "website",
     url: "/financial-market",
     siteName: "Maulana Ihsan Rohim",
@@ -55,25 +56,25 @@ export const metadata = {
         url: DEFAULT_OG_IMAGE_URL,
         width: 1200,
         height: 630,
-        alt: "Maulana Ihsan Rohim | Financial Market Analysis",
+        alt: "Catatan pasar | Maulana Ihsan Rohim",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Maulana Ihsan Rohim | Financial Market Analysis",
+    title: "Catatan pasar | Maulana Ihsan Rohim",
     description:
-      "Analisis pasar finansial: saham, indeks, komoditas, kripto & forex. Trading dashboard, watchlist, dan insight edukatif.",
+      "Grafik, kalender ekonomi, dan catatan Maulana Ihsan Rohim saat mempelajari pasar keuangan.",
   },
 };
 
 // Type styling maps
 const WATCHLIST_TYPE_BADGE: Record<string, string> = {
-  STOCK: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30",
-  CRYPTO: "bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/30",
-  FOREX: "bg-violet-500/15 text-violet-600 dark:text-violet-400 border-violet-500/30",
+  STOCK: "bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30",
+  CRYPTO: "bg-orange-500/15 text-orange-800 dark:text-orange-300 border-orange-500/30",
+  FOREX: "bg-violet-500/15 text-violet-800 dark:text-violet-300 border-violet-500/30",
   COMMODITY: "bg-yellow-500/15 text-yellow-600 dark:text-yellow-400 border-yellow-500/30",
-  INDEX: "bg-teal-500/15 text-teal-600 dark:text-teal-400 border-teal-500/30",
+  INDEX: "bg-teal-500/15 text-teal-800 dark:text-teal-300 border-teal-500/30",
 };
 
 const WATCHLIST_TYPE_LABEL: Record<string, string> = {
@@ -88,17 +89,17 @@ const WATCHLIST_TYPE_LABEL: Record<string, string> = {
 // migrasi scripts/migrate-market-articles-to-blog.mjs: tag pertama = tipe
 // artikel, tag berikutnya = instrumen mis. "IDX:TLKM").
 const ARTICLE_TYPE_BADGE: Record<string, string> = {
-  "Analisis": "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30",
-  "Teknikal": "bg-violet-500/15 text-violet-600 dark:text-violet-400 border-violet-500/30",
-  "Fundamental": "bg-teal-500/15 text-teal-600 dark:text-teal-400 border-teal-500/30",
-  "Edukasi": "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30",
-  "Risk Management": "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30",
+  "Analisis": "bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30",
+  "Teknikal": "bg-violet-500/15 text-violet-800 dark:text-violet-300 border-violet-500/30",
+  "Fundamental": "bg-teal-500/15 text-teal-800 dark:text-teal-300 border-teal-500/30",
+  "Edukasi": "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/30",
+  "Risk Management": "bg-rose-500/15 text-rose-800 dark:text-rose-300 border-rose-500/30",
   "Jurnal": "bg-yellow-500/15 text-yellow-600 dark:text-yellow-400 border-yellow-500/30",
 };
 
 const ANALYSIS_TAG_NAMES = ["Analisis", "Teknikal", "Fundamental"];
 
-// Stat cards for the Market Overview tab — illustrative placeholders.
+// Stat cards for the Ringkasan tab — illustrative placeholders.
 const INDICES = [
   { name: "IHSG", symbol: "INDEX:COMPOSITE", region: "IDX" },
   { name: "S&P 500", symbol: "FOREXCOM:SPXUSD", region: "US" },
@@ -109,7 +110,10 @@ const INDICES = [
 ];
 
 export default async function FinancialMarketPage() {
-  const [articles, watchlist, holdings, settings] = await Promise.all([
+  const settings = await getSettings();
+  if (!isMarketEnabled(settings)) notFound();
+  const showPortfolio = settings.market_portfolio !== "false";
+  const [articles, watchlist, holdings] = await Promise.all([
     // 2026-09-19: artikel market dipindahkan ke BLOG (tabel Post, kategori
     // "Financial Market") — supaya saat fitur market di-off dari admin,
     // artikel tetap hidup di /blog/[slug]. Halaman ini (fitur market) hanya
@@ -127,14 +131,8 @@ export default async function FinancialMarketPage() {
       take: 30,
     }),
     db.watchlist.findMany({ orderBy: { createdAt: "asc" } }),
-    db.portfolioHolding.findMany(),
-    getSettings(),
+    showPortfolio ? db.portfolioHolding.findMany() : [],
   ]);
-
-  const showPortfolio = settings.market_portfolio === undefined || settings.market_portfolio === "true";
-
-  // Toggle market off (settings admin) → seluruh halaman tidak tersedia publik
-  if (settings.market_section === "false") notFound();
 
   const analysisArticles = articles.filter((a) =>
     a.tags.some((t) => ANALYSIS_TAG_NAMES.includes(t.name)),
@@ -280,39 +278,10 @@ export default async function FinancialMarketPage() {
         dangerouslySetInnerHTML={{ __html: safeJsonLd(marketJsonLd) }}
       />
 
-      {/* ===== HERO ===== */}
-      <section className="relative">
-        <div className="section-pad py-8 sm:py-12">
-          <div className="mx-auto max-w-7xl">
-            <SectionReveal>
-              <div className="mb-10 text-center">
-                <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-                  Pasar Keuangan <span className="text-gradient">Real-Time</span>
-                </h1>
-                <p className="mx-auto mt-3 max-w-2xl text-sm text-muted-foreground">
-                  Chart interaktif, watchlist personal, kalender ekonomi, berita pasar terkini,
-                  dan analisis mendalam — semua dalam satu dashboard.
-                </p>
-              </div>
-            </SectionReveal>
-
-            <SectionReveal delay={0.1}>
-              <div className="flex flex-wrap items-center justify-center gap-3">
-                <Button asChild size="lg" className="rounded-xl gap-2">
-                  <a href="#dashboard">
-                    <LineChart className="size-4" />
-                    Lihat Dashboard
-                  </a>
-                </Button>
-                <Button asChild size="lg" variant="outline" className="rounded-xl gap-2">
-                  <a href="#analysis">
-                    <TrendingUp className="size-4" />
-                    Baca Analisis
-                  </a>
-                </Button>
-              </div>
-            </SectionReveal>
-          </div>
+      <section className="section-pad">
+        <div className="chapter-heading">
+          <h1>Catatan <em>pasar</em></h1>
+          <p>Grafik dan instrumen yang kupantau, lengkap dengan catatan belajar. Data pihak ketiga bisa tertunda.</p>
         </div>
       </section>
 
@@ -335,29 +304,29 @@ export default async function FinancialMarketPage() {
         className="section-pad relative scroll-mt-24 py-8 sm:py-10"
       >
         <div className="mx-auto max-w-7xl">
-          <Tabs defaultValue="overview" className="gap-6">
+          <MarketTabs showPortfolio={showPortfolio}>
             {/* Sticky tab bar */}
-            <div className="sticky top-[68px] z-30 -mx-1 mb-2 px-1 py-2">
-              <TabsList className="glass-strong flex h-auto w-full flex-wrap items-center justify-start gap-1 rounded-2xl p-1.5 sm:gap-1.5">
+            <div className="lg:sticky lg:top-20 z-30 mb-2 py-2">
+              <TabsList aria-label="Bagian pasar" className="market-switcher">
                 <TabsTrigger value="overview" className="rounded-xl px-3 py-2 text-xs sm:text-sm">
                   <Gauge className="size-4" />
-                  <span className="hidden sm:inline">Market Overview</span>
-                  <span className="sm:hidden">Overview</span>
+                  <span className="hidden sm:inline">Ringkasan</span>
+                  <span className="sm:hidden">Ringkasan</span>
                 </TabsTrigger>
                 <TabsTrigger value="dashboard" className="rounded-xl px-3 py-2 text-xs sm:text-sm">
                   <LineChart className="size-4" />
-                  <span className="hidden sm:inline">Trading Dashboard</span>
-                  <span className="sm:hidden">Chart</span>
+                  <span className="hidden sm:inline">Grafik interaktif</span>
+                  <span className="sm:hidden">Grafik</span>
                 </TabsTrigger>
                 <TabsTrigger value="watchlist" className="rounded-xl px-3 py-2 text-xs sm:text-sm">
                   <Eye className="size-4" />
-                  <span className="hidden sm:inline">Watchlist</span>
-                  <span className="sm:hidden">Watch</span>
+                  <span className="hidden sm:inline">Pantauan</span>
+                  <span className="sm:hidden">Pantauan</span>
                 </TabsTrigger>
                 <TabsTrigger value="news" className="rounded-xl px-3 py-2 text-xs sm:text-sm">
                   <Newspaper className="size-4" />
                   <span className="hidden sm:inline">Berita & Kalender</span>
-                  <span className="sm:hidden">News</span>
+                  <span className="sm:hidden">Berita</span>
                 </TabsTrigger>
                 <TabsTrigger value="analysis" className="rounded-xl px-3 py-2 text-xs sm:text-sm">
                   <TrendingUp className="size-4" />
@@ -383,7 +352,7 @@ export default async function FinancialMarketPage() {
             <TabsContent value="overview" className="space-y-6 outline-none">
               <SectionHeading
                 icon={<Gauge className="size-5" />}
-                title="Market Overview"
+                title="Ringkasan"
                 desc="Ringkasan pergerakan indeks utama, kripto, forex, dan komoditas dalam satu tampilan."
               />
 
@@ -408,9 +377,9 @@ export default async function FinancialMarketPage() {
               <SectionReveal delay={0.05}>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
                   {INDICES.map((idx) => (
-                    <Link
+                    <a
                       key={idx.name}
-                      href="#dashboard"
+                      href={`#symbol-${idx.symbol}`}
                       className="glass lift group rounded-xl p-4 transition-colors"
                     >
                       <div className="flex items-start justify-between">
@@ -430,7 +399,7 @@ export default async function FinancialMarketPage() {
                           {idx.symbol}
                         </span>
                       </div>
-                    </Link>
+                    </a>
                   ))}
                 </div>
               </SectionReveal>
@@ -438,7 +407,7 @@ export default async function FinancialMarketPage() {
               <SectionReveal delay={0.1}>
                 <p className="text-center text-xs text-muted-foreground">
                   Data indeks disediakan oleh TradingView. Klik tab{" "}
-                  <span className="font-medium text-foreground">Trading Dashboard</span>{" "}
+                  <span className="font-medium text-foreground">Grafik interaktif</span>{" "}
                   untuk chart interaktif lengkap.
                 </p>
               </SectionReveal>
@@ -448,8 +417,8 @@ export default async function FinancialMarketPage() {
             <TabsContent value="dashboard" className="space-y-6 outline-none">
               <SectionHeading
                 icon={<LineChart className="size-5" />}
-                title="Trading Dashboard"
-                desc="Chart interaktif dengan indikator teknikal. Pilih simbol untuk berpindah instrumen."
+                title="Grafik interaktif"
+                desc="Pilih kode instrumen untuk melihat grafik dan indikatornya."
               />
               <SectionReveal>
                 <ChartWithSymbolPicker />
@@ -460,15 +429,15 @@ export default async function FinancialMarketPage() {
             <TabsContent value="watchlist" className="space-y-6 outline-none">
               <SectionHeading
                 icon={<Eye className="size-5" />}
-                title="Watchlist"
-                desc="Daftar instrumen yang dipantau. Tetapkan target harga sebagai referensi titik entry/exit."
+                title="Pantauan"
+                desc="Instrumen yang sedang aku ikuti dan catatan pribadiku."
               />
 
               {watchlist.length === 0 ? (
                 <EmptyState
                   icon={<Eye className="size-7" />}
-                  title="Watchlist masih kosong"
-                  desc="Tambahkan instrumen yang ingin dipantau melalui dashboard admin."
+                  title="Pantauan masih kosong"
+                  desc="Belum ada instrumen yang aku bagikan. Kamu bisa membuka grafik untuk melihat pergerakan pasar."
                 />
               ) : (
                 <SectionReveal>
@@ -527,7 +496,7 @@ export default async function FinancialMarketPage() {
               <SectionHeading
                 icon={<Newspaper className="size-5" />}
                 title="Berita Pasar & Kalender Ekonomi"
-                desc="Feed berita pasar real-time dan jadwal rilis data ekonomi penting dari seluruh dunia."
+                desc="Berita dan jadwal rilis data ekonomi dari berbagai negara."
               />
 
               <SectionReveal>
@@ -574,7 +543,7 @@ export default async function FinancialMarketPage() {
             </TabsContent>
 
             {/* ===== TAB: ANALYSIS ===== */}
-            <TabsContent value="analysis" className="space-y-6 outline-none" id="analysis">
+            <TabsContent value="analysis" className="space-y-6 outline-none" >
               <SectionHeading
                 icon={<TrendingUp className="size-5" />}
                 title="Artikel Analisis"
@@ -585,7 +554,7 @@ export default async function FinancialMarketPage() {
                 <EmptyState
                   icon={<TrendingUp className="size-7" />}
                   title="Belum ada artikel analisis"
-                  desc="Artikel analisis pasar akan tampil di sini setelah dipublikasikan."
+                  desc="Aku belum menerbitkan analisis baru."
                 />
               ) : (
                 <SectionReveal>
@@ -610,7 +579,7 @@ export default async function FinancialMarketPage() {
                 <EmptyState
                   icon={<BookOpen className="size-7" />}
                   title="Belum ada materi edukasi"
-                  desc="Materi edukasi, risk management, dan jurnal trading akan tampil di sini."
+                  desc="Aku belum menerbitkan catatan belajar."
                 />
               ) : (
                 <SectionReveal>
@@ -629,14 +598,14 @@ export default async function FinancialMarketPage() {
               <SectionHeading
                 icon={<Wallet className="size-5" />}
                 title="Portofolio Investasi"
-                desc="Daftar pemegangan (holdings) dengan perhitungan P&L real-time berdasarkan harga kini."
+                desc="Ringkasan kepemilikan berdasarkan harga terakhir yang dicatat."
               />
               <SectionReveal>
                 <PortfolioTable holdings={holdingItems} />
               </SectionReveal>
             </TabsContent>
             )}
-          </Tabs>
+          </MarketTabs>
         </div>
       </section>
 
@@ -647,7 +616,7 @@ export default async function FinancialMarketPage() {
             <div className="glass-strong relative overflow-hidden rounded-2xl border-l-4 border-l-amber-500 p-6 sm:p-8">
               <div className="absolute -right-12 -top-12 size-40 rounded-full bg-amber-500/10 blur-3xl" aria-hidden />
               <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start">
-                <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-800 dark:text-amber-300">
                   <ShieldAlert className="size-6" />
                 </div>
                 <div className="flex-1">
@@ -665,14 +634,14 @@ export default async function FinancialMarketPage() {
                     sebelum mengambil keputusan investasi.
                   </p>
                   <div className="mt-4 flex flex-wrap gap-2">
-                    <Badge variant="outline" className="gap-1 border-amber-500/30 text-amber-600 dark:text-amber-400">
+                    <Badge variant="outline" className="gap-1 border-amber-500/30 text-amber-800 dark:text-amber-300">
                       <AlertTriangle className="size-3" />
                       Risiko Kerugian
                     </Badge>
-                    <Badge variant="outline" className="gap-1 border-rose-500/30 text-rose-600 dark:text-rose-400">
+                    <Badge variant="outline" className="gap-1 border-rose-500/30 text-rose-800 dark:text-rose-300">
                       Bukan Saran Investasi
                     </Badge>
-                    <Badge variant="outline" className="gap-1 border-teal-500/30 text-teal-600 dark:text-teal-400">
+                    <Badge variant="outline" className="gap-1 border-teal-500/30 text-teal-800 dark:text-teal-300">
                       DYOR
                     </Badge>
                   </div>
@@ -683,38 +652,9 @@ export default async function FinancialMarketPage() {
         </div>
       </section>
 
-      {/* ===== FINAL CTA ===== */}
-      <section className="section-pad pb-20">
-        <div className="mx-auto max-w-5xl">
-          <SectionReveal>
-            <div className="bg-card relative overflow-hidden rounded-3xl border-0 p-8 text-center sm:p-12 shadow-[0_2px_12px_rgba(0,0,0,0.05)]">
-              <div className="relative z-10">
-                <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-                  Siap Mengambil Kendali Portofolio Anda?
-                </h2>
-                <p className="mx-auto mt-3 max-w-xl text-sm text-muted-foreground sm:text-base">
-                  Konsultasikan strategi investasi & trading Anda bersama saya.
-                  Dapatkan insight personal dan rencana trading yang terukur.
-                </p>
-                <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                  <Button asChild size="lg">
-                    <Link href="/contact">
-                      <Target className="size-4" />
-                      Konsultasi Sekarang
-                    </Link>
-                  </Button>
-                  <Button asChild variant="outline" size="lg" className="glass">
-                    <Link href="/about">
-                      Tentang Saya
-                      <ArrowRight className="size-4" />
-                    </Link>
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </SectionReveal>
-        </div>
-      </section>
+      <div className="section-pad pb-12">
+        <NextStep title="Mau diskusi tentang tulisanku?" href="/contact" label="Hubungi aku" secondary={["/blog", "Baca tulisan lain"]} />
+      </div>
     </div>
   );
 }
@@ -790,18 +730,15 @@ function ArticleCard({ article }: ArticleCardProps) {
   const instrument = article.tags.find((t) => t !== typeTag)?.name ?? null;
   return (
     <Link
+      prefetch={false}
       href={`/blog/${article.slug}`}
       className="glass lift group relative flex flex-col overflow-hidden rounded-2xl"
     >
       {/* Cover */}
       <div className="relative aspect-[16/10] overflow-hidden bg-muted">
         {article.coverImage ? (
-          <img
-            src={article.coverImage}
-            alt={article.title}
-            className="size-full object-cover transition-transform duration-700 group-hover:scale-110"
-            loading="lazy"
-          />
+          <OptimizedImage src={article.coverImage} alt="" sizes="(max-width: 640px) 92vw, (max-width: 1024px) 44vw, 380px"
+            className="object-cover transition-transform duration-300 group-hover:scale-[1.035]" />
         ) : (
           <div className="flex size-full items-center justify-center bg-amber-500/20">
             <TrendingUp className="size-10 text-primary/60" />
@@ -819,7 +756,7 @@ function ArticleCard({ article }: ArticleCardProps) {
             </span>
           )}
           {article.featured && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-600 backdrop-blur dark:text-amber-400">
+            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800 backdrop-blur dark:text-amber-300">
               Unggulan
             </span>
           )}

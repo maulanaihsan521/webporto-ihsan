@@ -225,7 +225,7 @@ export function ServicesManager({ data }: { data: ServiceRow[] }) {
       },
       {
         key: "icon",
-        header: "Icon",
+        header: "Ikon",
         className: "w-16",
         render: (row) => {
           const Icon = (row.icon && ICON_COMPONENTS[row.icon]) || Settings;
@@ -287,7 +287,7 @@ export function ServicesManager({ data }: { data: ServiceRow[] }) {
 
   const actions = (row: ServiceRow) => (
     <>
-      <Button variant="ghost" size="icon" className="size-8" onClick={() => openEdit(row)} title="Edit">
+      <Button variant="ghost" size="icon" className="size-8" onClick={() => openEdit(row)} title="Ubah">
         <Pencil className="size-3.5" />
       </Button>
       <DeleteConfirm

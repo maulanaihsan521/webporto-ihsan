@@ -268,7 +268,7 @@ export function ExperienceManager({ data }: { data: ExperienceRow[] }) {
 
   const actions = (row: ExperienceRow) => (
     <>
-      <Button variant="ghost" size="icon" className="size-8" onClick={() => openEdit(row)} title="Edit">
+      <Button variant="ghost" size="icon" className="size-8" onClick={() => openEdit(row)} title="Ubah">
         <Pencil className="size-3.5" />
       </Button>
       <DeleteConfirm

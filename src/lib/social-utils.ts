@@ -33,6 +33,7 @@ export function isValidSocialUrl(url: string | null | undefined): boolean {
   if (!u || u === "#") return false;
   try {
     const parsed = new URL(u);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
     // Strip leading & trailing slash, cek apakah ada substance di path
     const path = parsed.pathname.replace(/^\/+|\/+$/g, "");
     if (!path) return false; // "https://facebook.com/" → path = ""

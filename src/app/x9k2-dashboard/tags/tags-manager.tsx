@@ -82,7 +82,7 @@ export function TagsManager({ data }: { data: TagRow[] }) {
   return (
     <div>
       <AdminPageHeader
-        title="Tags"
+        title="Tag"
         description={`${data.length} tag terdaftar`}
         icon={Tag}
         action={
@@ -92,7 +92,7 @@ export function TagsManager({ data }: { data: TagRow[] }) {
         }
       />
 
-      <div className="grid-cols-1 grid gap-4 sm:grid-cols-3 mb-6">
+      <div className="studio-totals grid grid-cols-3 gap-2 sm:gap-4 mb-6">
         <Card className="rounded-2xl p-5 glass">
           <div className="size-10 rounded-xl bg-primary/15 flex items-center justify-center text-primary mb-3">
             <Tag className="size-5" />
@@ -139,15 +139,15 @@ export function TagsManager({ data }: { data: TagRow[] }) {
                 <p className="font-semibold truncate">{tag.name}</p>
                 <p className="text-xs text-muted-foreground mt-0.5">{formatDate(tag.createdAt)}</p>
               </div>
-              <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                <Button size="icon" variant="ghost" className="size-7 rounded-lg" onClick={() => openEdit(tag)}>
+              <div className="flex gap-1">
+                <Button aria-label={`Ubah tag ${tag.name}`} size="icon" variant="ghost" className="size-7 rounded-lg" onClick={() => openEdit(tag)}>
                   <Pencil className="size-3.5" />
                 </Button>
                 <DeleteConfirm
                   onConfirm={() => remove(tag.id)}
                   title="Hapus tag?"
                   description={`Tag "${tag.name}" akan dihapus.${tag.postCount > 0 ? " Tag ini dipakai di " + tag.postCount + " post." : ""}`}
-                  trigger={<Button size="icon" variant="ghost" className="size-7 rounded-lg text-red-500"><Trash2 className="size-3.5" /></Button>}
+                  trigger={<Button aria-label={`Hapus tag ${tag.name}`} size="icon" variant="ghost" className="size-7 rounded-lg text-red-500"><Trash2 className="size-3.5" /></Button>}
                 />
               </div>
             </div>

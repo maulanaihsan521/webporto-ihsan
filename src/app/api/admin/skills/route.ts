@@ -6,16 +6,10 @@ import { slugify } from "@/lib/utils";
 
 const VALID_LEVELS = ["BEGINNER", "INTERMEDIATE", "ADVANCED", "EXPERT"];
 
-const CATEGORY_SUGGESTIONS = [
-  "Digital Marketing", "Social Media", "Photography", "Videography",
-  "Design", "Video Editing", "Development", "Database", "Tools",
-  "Financial Market", "Data Analysis",
-];
-
 export async function GET() {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    if (session.role !== "ADMIN") return NextResponse.json({ error: "Forbidden: admin only" }, { status: 403 });
+  if (session.role !== "ADMIN") return NextResponse.json({ error: "Forbidden: admin only" }, { status: 403 });
 
   const skills = await db.skill.findMany({
     orderBy: { order: "asc" },
@@ -27,7 +21,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    if (session.role !== "ADMIN") return NextResponse.json({ error: "Forbidden: admin only" }, { status: 403 });
+  if (session.role !== "ADMIN") return NextResponse.json({ error: "Forbidden: admin only" }, { status: 403 });
 
   try {
     const body = await req.json();
@@ -76,9 +70,6 @@ export async function POST(req: NextRequest) {
   return NextResponse.json(created, { status: 201 });
   } catch (e: any) {
     console.error("Skill create error:", e);
-    console.error(e);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
-
-export { CATEGORY_SUGGESTIONS };

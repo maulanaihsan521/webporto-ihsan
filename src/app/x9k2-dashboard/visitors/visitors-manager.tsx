@@ -4,7 +4,9 @@ import { Globe, Monitor, Smartphone, Tablet, ExternalLink, Clock } from "lucide-
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { DataTable, type Column } from "@/components/admin/data-table";
 import { Badge } from "@/components/ui/badge";
-import { cn, timeAgo, formatDateTime } from "@/lib/utils";
+import { browserLabel, deviceLabel, isVisitPath } from "@/lib/visit-labels";
+import { cn, formatDateTime, isSafeHttpUrl } from "@/lib/utils";
+import { RelativeTime } from "@/components/relative-time";
 
 export interface VisitorRow {
   id: string;
@@ -15,7 +17,7 @@ export interface VisitorRow {
   createdAt: string;
 }
 
-const DEVICE_ICONS: Record<string, any> = {
+const DEVICE_ICONS: Record<string, typeof Monitor> = {
   DESKTOP: Monitor,
   MOBILE: Smartphone,
   TABLET: Tablet,
@@ -35,12 +37,13 @@ const BROWSER_STYLES: Record<string, string> = {
 };
 
 export function VisitorsManager({ data }: { data: VisitorRow[] }) {
-  const columns: Column<VisitorRow>[] = [
+  const rows = data.map((row) => ({ ...row, deviceName: deviceLabel(row.device), browserName: browserLabel(row.browser) }));
+  const columns: Column<(typeof rows)[number]>[] = [
     {
       key: "path",
-      header: "Path",
+      header: "Halaman",
       sortable: true,
-      render: (row) => (
+      render: (row) => !isVisitPath(row.path) ? <span>{row.path}</span> : (
         <a
           href={row.path}
           target="_blank"
@@ -55,9 +58,9 @@ export function VisitorsManager({ data }: { data: VisitorRow[] }) {
     },
     {
       key: "referrer",
-      header: "Referrer",
+      header: "Sumber",
       render: (row) =>
-        row.referrer ? (
+        row.referrer && isSafeHttpUrl(row.referrer) ? (
           <a
             href={row.referrer}
             target="_blank"
@@ -68,12 +71,12 @@ export function VisitorsManager({ data }: { data: VisitorRow[] }) {
             {row.referrer}
           </a>
         ) : (
-          <span className="text-xs text-muted-foreground">Direct / —</span>
+          <span className="text-xs text-muted-foreground">Langsung —</span>
         ),
     },
     {
       key: "device",
-      header: "Device",
+      header: "Perangkat",
       render: (row) => {
         const Icon = DEVICE_ICONS[row.device || ""] || Monitor;
         return (
@@ -81,17 +84,17 @@ export function VisitorsManager({ data }: { data: VisitorRow[] }) {
             variant="outline"
             className={cn("rounded-full border-0", DEVICE_STYLES[row.device || ""] || "bg-muted text-muted-foreground")}
           >
-            <Icon className="size-3 mr-1" /> {row.device || "—"}
+            <Icon className="size-3 mr-1" /> {row.deviceName}
           </Badge>
         );
       },
     },
     {
       key: "browser",
-      header: "Browser",
+      header: "Peramban",
       render: (row) => (
         <span className={cn("text-sm font-medium", BROWSER_STYLES[row.browser || ""] || "text-muted-foreground")}>
-          {row.browser || "—"}
+          {row.browserName}
         </span>
       ),
     },
@@ -103,7 +106,7 @@ export function VisitorsManager({ data }: { data: VisitorRow[] }) {
         <div className="flex flex-col">
           <span className="text-sm flex items-center gap-1">
             <Clock className="size-3 text-muted-foreground" />
-            {timeAgo(row.createdAt)}
+            <RelativeTime date={row.createdAt} />
           </span>
           <span className="text-[11px] text-muted-foreground">{formatDateTime(row.createdAt)}</span>
         </div>
@@ -114,15 +117,15 @@ export function VisitorsManager({ data }: { data: VisitorRow[] }) {
   return (
     <div>
       <AdminPageHeader
-        title="Pengunjung"
+        title="Kunjungan"
         description={`${data.length} kunjungan terakhir`}
         icon={Globe}
       />
       <DataTable
-        data={data}
+        data={rows}
         columns={columns}
-        searchKeys={["path", "referrer", "device", "browser"]}
-        searchPlaceholder="Cari pengunjung..."
+        searchKeys={["path", "referrer", "device", "browser", "deviceName", "browserName"]}
+        searchPlaceholder="Cari halaman, sumber, atau perangkat"
         pageSize={15}
       />
     </div>

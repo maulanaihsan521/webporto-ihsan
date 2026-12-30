@@ -87,7 +87,7 @@ export function SeoManager({ settings }: { settings: Settings }) {
   return (
     <div>
       <AdminPageHeader
-        title="SEO Settings"
+        title="Pengaturan SEO"
         description="Optimasi mesin pencari untuk situs Anda"
         icon={Search}
         action={
@@ -106,7 +106,7 @@ export function SeoManager({ settings }: { settings: Settings }) {
               <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
                 <FileText className="size-4" />
               </div>
-              <h3 className="font-semibold">Meta Tags</h3>
+              <h2 className="font-semibold">Meta Tags</h2>
             </div>
 
             <div className="space-y-1.5">
@@ -159,7 +159,7 @@ export function SeoManager({ settings }: { settings: Settings }) {
               <div className="size-8 rounded-lg bg-violet-500/10 flex items-center justify-center text-violet-500">
                 <ImageIcon className="size-4" />
               </div>
-              <h3 className="font-semibold">Open Graph</h3>
+              <h2 className="font-semibold">Open Graph</h2>
             </div>
 
             <MediaPicker
@@ -197,7 +197,7 @@ export function SeoManager({ settings }: { settings: Settings }) {
               <div className="size-8 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-500">
                 <Sparkles className="size-4" />
               </div>
-              <h3 className="font-semibold">Advanced Settings</h3>
+              <h2 className="font-semibold">Pengaturan lanjutan</h2>
             </div>
 
             <div className="space-y-1.5">
@@ -251,7 +251,7 @@ export function SeoManager({ settings }: { settings: Settings }) {
               <div className="size-8 rounded-lg bg-teal-500/10 flex items-center justify-center text-teal-500">
                 <Globe className="size-4" />
               </div>
-              <h3 className="font-semibold">Google SERP Preview</h3>
+              <h2 className="font-semibold">Google SERP Preview</h2>
             </div>
             <motion.div
               initial={{ opacity: 0, y: 10 }}
@@ -259,7 +259,7 @@ export function SeoManager({ settings }: { settings: Settings }) {
               className="p-4 rounded-xl bg-white border"
             >
               <div className="flex items-center gap-2 mb-1">
-                <div className="size-7 rounded-full bg-amber-400 flex items-center justify-center text-white text-[10px] font-bold">
+                <div className="size-7 rounded-full bg-amber-400 flex items-center justify-center text-neutral-950 text-[10px] font-bold">
                   MI
                 </div>
                 <div className="min-w-0">
@@ -267,9 +267,9 @@ export function SeoManager({ settings }: { settings: Settings }) {
                   <p className="text-[11px] text-emerald-700 truncate">{serpUrl} ›</p>
                 </div>
               </div>
-              <h4 className="text-lg text-blue-700 hover:underline cursor-pointer truncate mt-1">
+              <h3 className="text-lg text-blue-700 hover:underline cursor-pointer truncate mt-1">
                 {serpTitle}
-              </h4>
+              </h3>
               <p className="text-sm text-gray-600 mt-0.5 line-clamp-2">{serpDesc}</p>
             </motion.div>
             <p className="text-[11px] text-muted-foreground">
@@ -282,7 +282,7 @@ export function SeoManager({ settings }: { settings: Settings }) {
               <div className="size-8 rounded-lg bg-violet-500/10 flex items-center justify-center text-violet-500">
                 <ImageIcon className="size-4" />
               </div>
-              <h3 className="font-semibold">Open Graph Preview</h3>
+              <h2 className="font-semibold">Open Graph Preview</h2>
             </div>
             <motion.div
               initial={{ opacity: 0, y: 10 }}
@@ -318,7 +318,7 @@ export function SeoManager({ settings }: { settings: Settings }) {
               <div className="size-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-500">
                 <Sparkles className="size-4" />
               </div>
-              <h3 className="font-semibold">Index Files</h3>
+              <h2 className="font-semibold">Index Files</h2>
             </div>
             <div className="space-y-2">
               <a

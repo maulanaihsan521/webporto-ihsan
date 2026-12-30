@@ -241,7 +241,7 @@ export function BlogManager({ data, categories, tags }: BlogManagerProps) {
     () => [
       {
         key: "coverImage",
-        header: "Cover",
+        header: "Sampul",
         className: "w-20",
         render: (row) =>
           row.coverImage ? (
@@ -305,13 +305,13 @@ export function BlogManager({ data, categories, tags }: BlogManagerProps) {
       },
       {
         key: "featured",
-        header: "Featured",
+        header: "Pilihan",
         render: (row) =>
           row.featured ? <Star className="size-4 fill-amber-500 text-amber-500" /> : <span className="text-xs text-muted-foreground">—</span>,
       },
       {
         key: "viewCount",
-        header: "Views",
+        header: "Dilihat",
         sortable: true,
         render: (row) => (
           <span className="flex items-center gap-1 text-sm">
@@ -337,7 +337,7 @@ export function BlogManager({ data, categories, tags }: BlogManagerProps) {
 
   const actions = (row: PostRow) => (
     <>
-      <Button variant="ghost" size="icon" className="size-8" onClick={() => openEdit(row)} title="Edit">
+      <Button variant="ghost" size="icon" className="size-8" onClick={() => openEdit(row)} title="Ubah">
         <Pencil className="size-3.5" />
       </Button>
       <Button
@@ -382,7 +382,7 @@ export function BlogManager({ data, categories, tags }: BlogManagerProps) {
   return (
     <div>
       <AdminPageHeader
-        title="Blog Posts"
+        title="Artikel blog"
         description={`${data.length} artikel terdaftar`}
         icon={FileText}
         action={
@@ -397,7 +397,7 @@ export function BlogManager({ data, categories, tags }: BlogManagerProps) {
         columns={columns}
         actions={actions}
         searchKeys={["title", "slug", "excerpt"]}
-        searchPlaceholder="Cari post..."
+        searchPlaceholder="Cari artikel"
         pageSize={10}
       />
 

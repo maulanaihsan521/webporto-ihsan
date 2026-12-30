@@ -1,11 +1,9 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Search, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, type LucideIcon } from "lucide-react";
+import { Search, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 export interface Column<T> {
@@ -22,14 +20,13 @@ interface DataTableProps<T> {
   searchKeys?: (keyof T)[];
   pageSize?: number;
   emptyMessage?: string;
-  onRowClick?: (row: T) => void;
   actions?: (row: T) => React.ReactNode;
   searchPlaceholder?: string;
 }
 
 export function DataTable<T extends { id: string }>({
-  data, columns, searchKeys, pageSize = 10, emptyMessage = "No data found",
-  onRowClick, actions, searchPlaceholder = "Search...",
+  data, columns, searchKeys, pageSize = 10, emptyMessage = "Tidak ada data yang cocok.",
+  actions, searchPlaceholder = "Cari data",
 }: DataTableProps<T>) {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -39,23 +36,23 @@ export function DataTable<T extends { id: string }>({
   const filtered = useMemo(() => {
     let result = data;
     if (search && searchKeys) {
-      const q = search.toLowerCase();
+      const q = search.trim().toLowerCase();
       result = data.filter((row) =>
         searchKeys.some((k) => String(row[k] ?? "").toLowerCase().includes(q))
       );
     }
     if (sortKey) {
-      result = [...result].sort((a: any, b: any) => {
-        const av = a[sortKey];
-        const bv = b[sortKey];
-        if (av == null) return 1;
+      result = [...result].sort((a, b) => {
+        const av = a[sortKey as keyof T];
+        const bv = b[sortKey as keyof T];
+        if (av == null) return bv == null ? 0 : 1;
         if (bv == null) return -1;
         if (typeof av === "number" && typeof bv === "number") {
           return sortDir === "asc" ? av - bv : bv - av;
         }
         return sortDir === "asc"
-          ? String(av).localeCompare(String(bv))
-          : String(bv).localeCompare(String(av));
+          ? String(av).localeCompare(String(bv), "id", { numeric: true })
+          : String(bv).localeCompare(String(av), "id", { numeric: true });
       });
     }
     return result;
@@ -66,6 +63,7 @@ export function DataTable<T extends { id: string }>({
   const paged = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   const toggleSort = (key: string) => {
+    setPage(1);
     if (sortKey === key) {
       setSortDir(sortDir === "asc" ? "desc" : "asc");
     } else {
@@ -74,106 +72,104 @@ export function DataTable<T extends { id: string }>({
     }
   };
 
-  return (
-    <div className="space-y-3">
-      {searchKeys && (
-        <div className="relative max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-          <Input
-            value={search}
-            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-            placeholder={searchPlaceholder}
-            className="pl-9 rounded-xl"
-          />
-        </div>
-      )}
+  const sortable = columns.filter(col => col.sortable);
 
-      <Card className="rounded-2xl overflow-hidden glass">
-        <div className="overflow-x-auto">
+  return (
+    <div className="studio-dataset space-y-3">
+      <div className="flex flex-wrap gap-2">
+        {searchKeys?.length ? (
+          <div className="relative flex-1 min-w-0 max-w-sm">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+            <Input
+              type="search" value={search} placeholder={searchPlaceholder} aria-label={searchPlaceholder}
+              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+              className="pl-9 rounded-xl"
+            />
+          </div>
+        ) : null}
+        {sortable.length > 0 && (
+          <select className="studio-sort" aria-label="Urutkan data" value={sortKey ? sortKey + ":" + sortDir : ""}
+            onChange={e => {
+              const [key, dir] = e.target.value.split(":");
+              setSortKey(key || null);
+              setSortDir(dir === "desc" ? "desc" : "asc");
+              setPage(1);
+            }}>
+            <option value="">Urutkan</option>
+            {sortable.map(col => (
+              <optgroup key={col.key} label={col.header}>
+                <option value={col.key + ":asc"}>{col.header} ↑</option>
+                <option value={col.key + ":desc"}>{col.header} ↓</option>
+              </optgroup>
+            ))}
+          </select>
+        )}
+      </div>
+      {paged.length > 0 ? (
+        <div className="studio-table-wrap" tabIndex={0} role="region" aria-label="Daftar data">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-muted/30">
                 {columns.map((col) => (
-                  <th
-                    key={col.key}
-                    className={cn("text-left px-4 py-3 font-medium text-muted-foreground whitespace-nowrap", col.className)}
-                  >
+                  <th scope="col" key={col.key}
+                    aria-sort={sortKey === col.key ? (sortDir === "asc" ? "ascending" : "descending") : undefined}
+                    className={cn("text-left px-4 py-3 font-medium text-muted-foreground whitespace-nowrap", col.className)}>
                     {col.sortable ? (
-                      <button
-                        onClick={() => toggleSort(col.key)}
-                        className="flex items-center gap-1 hover:text-foreground"
-                      >
+                      <button type="button" className="flex items-center gap-1 hover:text-foreground"
+                        onClick={() => toggleSort(col.key)}>
                         {col.header}
-                        {sortKey === col.key && (
-                          <span>{sortDir === "asc" ? "↑" : "↓"}</span>
-                        )}
+                        <span aria-hidden>{sortKey === col.key ? (sortDir === "asc" ? "↑" : "↓") : "↕"}</span>
                       </button>
-                    ) : (
-                      col.header
-                    )}
+                    ) : col.header}
                   </th>
                 ))}
-                {actions && <th className="text-right px-4 py-3 font-medium text-muted-foreground">Actions</th>}
+                {actions && <th scope="col" className="text-right px-4 py-3 font-medium text-muted-foreground">Aksi</th>}
               </tr>
             </thead>
             <tbody>
-              <AnimatePresence mode="popLayout">
-                {paged.map((row) => (
-                  <motion.tr
-                    key={row.id}
-                    layout
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className={cn("border-b last:border-0 hover:bg-accent/50 transition-colors", onRowClick && "cursor-pointer")}
-                    onClick={onRowClick ? () => onRowClick(row) : undefined}
-                  >
-                    {columns.map((col) => (
-                      <td key={col.key} className={cn("px-4 py-3 align-middle", col.className)}>
-                        {col.render ? col.render(row) : String((row as any)[col.key] ?? "")}
-                      </td>
-                    ))}
-                    {actions && (
-                      <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex justify-end gap-1">{actions(row)}</div>
-                      </td>
-                    )}
-                  </motion.tr>
-                ))}
-              </AnimatePresence>
+              {paged.map(row => (
+                <tr key={row.id} className="border-b last:border-0 hover:bg-accent/40 transition-colors">
+                  {columns.map(col => (
+                    <td key={col.key} className={cn("px-4 py-3 align-middle", col.className)}>
+                      <span className="studio-cell-label" aria-hidden>{col.header}</span>
+                      <div className="min-w-0">{col.render ? col.render(row) : String(row[col.key as keyof T] ?? "")}</div>
+                    </td>
+                  ))}
+                  {actions && (
+                    <td className="studio-row-actions px-4 py-3">
+                      <div className="flex flex-wrap sm:flex-nowrap justify-end gap-1">{actions(row)}</div>
+                    </td>
+                  )}
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
-
-        {paged.length === 0 && (
-          <div className="py-16 text-center text-sm text-muted-foreground">{emptyMessage}</div>
-        )}
-
-        {filtered.length > pageSize && (
-          <div className="flex items-center justify-between px-4 py-3 border-t">
-            <p className="text-xs text-muted-foreground">
-              Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, filtered.length)} of {filtered.length}
-            </p>
-            <div className="flex gap-1">
-              <Button variant="outline" size="icon" className="size-8 rounded-lg" disabled={currentPage === 1} onClick={() => setPage(1)}>
-                <ChevronsLeft className="size-3.5" />
-              </Button>
-              <Button variant="outline" size="icon" className="size-8 rounded-lg" disabled={currentPage === 1} onClick={() => setPage((p) => p - 1)}>
-                <ChevronLeft className="size-3.5" />
-              </Button>
-              <span className="flex items-center px-3 text-xs text-muted-foreground">
-                {currentPage} / {totalPages}
-              </span>
-              <Button variant="outline" size="icon" className="size-8 rounded-lg" disabled={currentPage === totalPages} onClick={() => setPage((p) => p + 1)}>
-                <ChevronRight className="size-3.5" />
-              </Button>
-              <Button variant="outline" size="icon" className="size-8 rounded-lg" disabled={currentPage === totalPages} onClick={() => setPage(totalPages)}>
-                <ChevronsRight className="size-3.5" />
-              </Button>
-            </div>
+      ) : (
+        <p role="status" className="rounded-2xl border py-12 text-center text-sm text-muted-foreground">{emptyMessage}</p>
+      )}
+      {totalPages > 1 && (
+        <nav className="flex flex-wrap items-center justify-between gap-2 py-2" aria-label="Halaman data">
+          <p className="text-sm text-muted-foreground" aria-live="polite">
+            {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, filtered.length)} dari {filtered.length}
+          </p>
+          <div className="flex items-center gap-1">
+            <Button variant="outline" size="icon" aria-label="Halaman pertama" disabled={currentPage === 1} onClick={() => setPage(1)}>
+              <ChevronsLeft />
+            </Button>
+            <Button variant="outline" size="icon" aria-label="Halaman sebelumnya" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>
+              <ChevronLeft />
+            </Button>
+            <span className="min-w-14 text-center text-sm">{currentPage} / {totalPages}</span>
+            <Button variant="outline" size="icon" aria-label="Halaman berikutnya" disabled={currentPage === totalPages} onClick={() => setPage(currentPage + 1)}>
+              <ChevronRight />
+            </Button>
+            <Button variant="outline" size="icon" aria-label="Halaman terakhir" disabled={currentPage === totalPages} onClick={() => setPage(totalPages)}>
+              <ChevronsRight />
+            </Button>
           </div>
-        )}
-      </Card>
+        </nav>
+      )}
     </div>
   );
 }

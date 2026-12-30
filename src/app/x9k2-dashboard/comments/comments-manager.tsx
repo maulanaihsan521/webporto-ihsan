@@ -14,7 +14,8 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { DeleteConfirm } from "@/components/admin/delete-confirm";
 import { toast } from "sonner";
-import { cn, getInitials, timeAgo, formatDateTime } from "@/lib/utils";
+import { cn, getInitials, formatDateTime } from "@/lib/utils";
+import { RelativeTime } from "@/components/relative-time";
 
 interface CommentRow {
   id: string;
@@ -48,30 +49,21 @@ export function CommentsManager({ data }: { data: CommentRow[] }) {
   const pendingCount = data.filter((c) => !c.approved).length;
   const approvedCount = data.filter((c) => c.approved).length;
 
-  const approve = async (id: string) => {
-    await fetch(`/api/admin/comments/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "approve" }),
-    });
-    router.refresh();
-    toast.success("Komentar disetujui");
-  };
-
-  const unapprove = async (id: string) => {
-    await fetch(`/api/admin/comments/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "unapprove" }),
-    });
-    router.refresh();
-    toast.success("Komentar dibatalkan");
-  };
-
-  const remove = async (id: string) => {
-    await fetch(`/api/admin/comments/${id}`, { method: "DELETE" });
-    router.refresh();
-    toast.success("Komentar dihapus");
+  const moderate = async (id: string, action: "approve" | "unapprove" | "delete") => {
+    try {
+      const res = await fetch(`/api/admin/comments/${id}`, action === "delete" ? { method: "DELETE" } : {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      if (!res.ok) throw new Error();
+      router.refresh();
+      window.dispatchEvent(new Event("studio:inbox"));
+      toast.success({ approve: "Komentar disetujui", unapprove: "Persetujuan dibatalkan", delete: "Komentar dihapus" }[action]);
+    } catch (error) {
+      toast.error("Komentar belum berubah. Coba lagi.");
+      if (action === "delete") throw error;
+    }
   };
 
   return (
@@ -82,7 +74,7 @@ export function CommentsManager({ data }: { data: CommentRow[] }) {
         icon={MessageSquare}
       />
 
-      <div className="grid-cols-1 grid gap-4 sm:grid-cols-3 mb-6">
+      <div className="studio-totals grid grid-cols-3 gap-2 sm:gap-4 mb-6">
         <Card className="rounded-2xl p-5 glass">
           <div className="size-10 rounded-xl bg-primary/15 flex items-center justify-center text-primary mb-3">
             <MessageCircle className="size-5" />
@@ -113,7 +105,7 @@ export function CommentsManager({ data }: { data: CommentRow[] }) {
           placeholder="Cari komentar..."
           className="rounded-xl max-w-xs"
         />
-        <div className="flex gap-1">
+        <div className="flex flex-wrap gap-1">
           {([
             { v: "all" as const, label: "Semua", count: data.length },
             { v: "pending" as const, label: "Menunggu", count: pendingCount },
@@ -155,7 +147,7 @@ export function CommentsManager({ data }: { data: CommentRow[] }) {
                   <Badge className={cn("rounded-full border-0 text-[10px] py-0 h-5", c.approved ? "bg-emerald-500/15 text-emerald-600" : "bg-amber-500/15 text-amber-600")}>
                     {c.approved ? "Disetujui" : "Menunggu"}
                   </Badge>
-                  <span className="text-xs text-muted-foreground ml-auto">{timeAgo(c.createdAt)}</span>
+                  <span className="text-xs text-muted-foreground ml-auto"><RelativeTime date={c.createdAt} /></span>
                 </div>
                 <p className="text-sm leading-relaxed mb-2 whitespace-pre-wrap">{c.content}</p>
                 {c.post && (
@@ -170,20 +162,20 @@ export function CommentsManager({ data }: { data: CommentRow[] }) {
                 )}
                 <div className="flex gap-1 mt-3">
                   {!c.approved ? (
-                    <Button size="sm" variant="outline" className="rounded-lg h-8 text-xs" onClick={() => approve(c.id)}>
+                    <Button size="sm" variant="outline" className="rounded-lg h-8 text-xs" onClick={() => moderate(c.id, "approve")}>
                       <Check className="size-3.5" /> Setujui
                     </Button>
                   ) : (
-                    <Button size="sm" variant="outline" className="rounded-lg h-8 text-xs" onClick={() => unapprove(c.id)}>
+                    <Button size="sm" variant="outline" className="rounded-lg h-8 text-xs" onClick={() => moderate(c.id, "unapprove")}>
                       <X className="size-3.5" /> Batalkan
                     </Button>
                   )}
                   <DeleteConfirm
-                    onConfirm={() => remove(c.id)}
+                    onConfirm={() => moderate(c.id, "delete")}
                     title="Hapus komentar?"
                     description="Komentar akan dihapus permanen."
                     trigger={
-                      <Button size="sm" variant="ghost" className="rounded-lg h-8 text-xs text-red-500">
+                      <Button size="sm" variant="ghost" className="rounded-lg h-8 text-xs text-red-700 dark:text-red-300">
                         <Trash2 className="size-3.5" /> Hapus
                       </Button>
                     }

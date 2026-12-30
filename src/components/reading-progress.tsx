@@ -2,57 +2,52 @@
 
 import { useEffect, useRef } from "react";
 
-/**
- * Reading progress bar — modern-web-guidance:
- * ui-atoms/scroll-progress-indicator.md
- *
- * CSS-first: di browser yang mendukung CSS scroll-driven animations
- * (Chrome/Edge 115+), bar di-drive 100% oleh CSS `animation-timeline:
- * scroll(root block)` (lihat .reading-progress-bar di globals.css) —
- * komponen TIDAK memasang listener apa pun. Browser tanpa dukungan
- * (Safari/Firefox) jatuh ke fallback scroll listener di bawah.
- *
- * Bar bersifat informatif (fill scaleX, bukan gerakan dekoratif), jadi
- * sengaja tidak dibungkus prefers-reduced-motion.
- */
-export function ReadingProgress({ targetSelector = "article" }: { targetSelector?: string }) {
-  const barRef = useRef<HTMLDivElement>(null);
+export function ReadingProgress() {
+  const bar = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // Browser modern: CSS yang meng-handle — tanpa JS.
-    if (CSS.supports("animation-timeline: scroll()")) return;
+    const indicator = bar.current;
+    const article = indicator?.closest("article");
+    const content = article?.querySelector(".prose-content");
+    if (!indicator || !article || !content) return;
 
-    // Fallback: scroll listener lama (langsung tulis style, tanpa
-    // setState per-event — tidak ada re-render React saat scroll).
-    const bar = barRef.current;
-    if (!bar) return;
-    const target = document.querySelector(targetSelector);
-    if (!target) return;
-    const onScroll = () => {
-      const rect = target.getBoundingClientRect();
-      const total = rect.height - window.innerHeight;
-      const scrolled = Math.min(Math.max(-rect.top, 0), total);
-      const p = total > 0 ? Math.min(Math.max(scrolled / total, 0), 1) : 0;
-      bar.style.transform = `scaleX(${p})`;
+    // Finish at the last line of the article, before comments and recommendations.
+    // Measure layout only when content reflows. Scrolling updates one transform.
+    let end = 1;
+    let frame = 0;
+    function draw() {
+      frame = 0;
+      const ratio = Math.min(1, Math.max(0, window.scrollY / end));
+      if (bar.current) bar.current.style.transform = "scaleX(" + ratio + ")";
+    }
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(draw);
+    }
+    const measure = () => {
+      const dock = document.querySelector(".mobile-dock");
+      const bottom = dock?.getBoundingClientRect();
+      const visibleHeight = bottom?.height ? bottom.top : window.innerHeight;
+      end = Math.max(1, content.getBoundingClientRect().bottom + window.scrollY - visibleHeight + 16);
+      schedule();
     };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(article);
+    observer.observe(content);
+    measure();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", measure);
     return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      observer.disconnect();
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", measure);
+      cancelAnimationFrame(frame);
     };
-  }, [targetSelector]);
+  }, []);
 
   return (
-    <div
-      className="fixed top-0 left-0 right-0 z-[60] h-1 pointer-events-none"
-      aria-hidden="true"
-    >
-      {/* scaleX(0) default — di browser yang mendukung, CSS animation
-          (grow-progress) meng-override inline style ini; di fallback,
-          JS yang menulis ulang. Mencegah bar full-width berkedip. */}
-      <div ref={barRef} className="h-full bg-primary" style={{ transform: "scaleX(0)" }} />
+    <div className="fixed inset-x-0 top-0 z-[60] h-[3px] pointer-events-none" aria-hidden="true">
+      <div ref={bar} className="reading-progress-bar h-full bg-primary origin-left" style={{ transform: "scaleX(0)" }} />
     </div>
   );
 }

@@ -1,46 +1,18 @@
-import Link from "next/link";
-import { ArrowRight, Newspaper } from "lucide-react";
+import { NextStep } from "@/components/profile-sections";
 import { db } from "@/lib/db";
 import { getBaseUrl } from "@/lib/server-site-config";
-import { ogImageFor, OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT } from "@/lib/og-image";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { SectionReveal } from "@/components/motion-primitives";
+import { pageMetadata } from "@/lib/page-metadata";
 import { stripHtml, safeJsonLd } from "@/lib/utils";
 import { BlogExplorer,
   type BlogPostItem,
   type BlogCategoryItem,
   type BlogTagItem } from "../blog-explorer";
 
-export const metadata = {
-  title: { absolute: "Maulana Ihsan Rohim | Blog — Digital Marketing & Finance Insights" },
-  description:
-    "Artikel terbaru seputar digital marketing, pengembangan web, produksi video, fotografi, branding, dan insight pasar finansial dari Maulana Ihsan Rohim.",
-  alternates: { canonical: "/blog" },
-  openGraph: {
-    title: "Maulana Ihsan Rohim | Blog — Digital Marketing & Finance Insights",
-    description:
-      "Artikel terbaru seputar digital marketing, pengembangan web, produksi video, fotografi, branding, dan insight pasar finansial dari Maulana Ihsan Rohim.",
-    type: "website",
-    url: "/blog",
-    siteName: "Maulana Ihsan Rohim",
-    images: [
-      {
-        url: ogImageFor(),
-        width: OG_IMAGE_WIDTH,
-        height: OG_IMAGE_HEIGHT,
-        alt: "Maulana Ihsan Rohim | Blog",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Maulana Ihsan Rohim | Blog — Digital Marketing & Finance Insights",
-    description:
-      "Artikel terbaru seputar digital marketing, pengembangan web, produksi video, fotografi, branding, dan insight pasar finansial dari Maulana Ihsan Rohim.",
-    images: [ogImageFor()],
-  },
-};
+export const metadata = pageMetadata(
+  "/blog",
+  "Blog",
+  "Catatan Maulana Ihsan Rohim tentang pengembangan website, fotografi, video, dan pemasaran digital. Temukan tulisan berdasarkan topik.",
+);
 
 // DRAFT SELALU TERSEMBUNYI DARI PUBLIK (update Task 17, request user
 // 2026-09-28: "yang di draft jangan ditampilkan ke publik"):
@@ -153,89 +125,14 @@ export default async function BlogPage() {
   };
 
   return (
-    <div className="relative">
-      {/* Structured data: Blog + ItemList BlogPosting (rich result Google) */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: safeJsonLd(blogJsonLd) }}
-      />
-
-      {/* ===== Explorer ===== */}
-      <section id="blog-explorer" className="section-pad scroll-mt-24 py-8 sm:py-12">
-        <div className="mx-auto max-w-7xl">
-          <SectionReveal>
-            <div className="mb-10 text-center">
-              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-                Jelajahi <span className="text-gradient">Semua Tulisan</span>
-              </h1>
-              <p className="mx-auto mt-3 max-w-2xl text-sm text-muted-foreground">
-                Cari artikel berdasarkan judul, konten, atau filter berdasarkan
-                kategori dan tag. Urutkan sesuai preferensi Anda.
-              </p>
-            </div>
-          </SectionReveal>
-
-          <SectionReveal delay={0.1}>
-            {typedPosts.length === 0 ? (
-              <Card className="glass p-12 text-center">
-                <Newspaper className="mx-auto mb-3 size-8 text-muted-foreground" />
-                <p className="text-base font-medium">Belum ada artikel yang dipublikasikan</p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Artikel baru akan segera hadir. Nantikan!
-                </p>
-              </Card>
-            ) : (
-              <BlogExplorer
-                posts={typedPosts}
-                categories={typedCategories}
-                tags={typedTags}
-              />
-            )}
-          </SectionReveal>
-        </div>
-      </section>
-
-      {/* ===== CTA ===== */}
-      <section className="section-pad pb-16 sm:pb-24">
-        <div className="mx-auto max-w-5xl">
-          <SectionReveal>
-            <div className="relative overflow-hidden rounded-3xl border border-primary/20 bg-primary/10 p-8 text-center sm:p-12">
-              <div className="mesh-bg opacity-60" aria-hidden />
-              <div className="relative z-10">
-                <img
-                  src="/images/mascots/mascot-plan.webp"
-                  alt="Maskot menyusun strategi konten — mari diskusikan ide konten Anda"
-                  width={64}
-                  height={64}
-                  loading="lazy"
-                  className="mx-auto mb-4 size-16 object-contain drop-shadow-lg"
-                />
-                <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-                  Ingin konten yang <span className="text-gradient">lebih dalam?</span>
-                </h2>
-                <p className="mx-auto mt-3 max-w-xl text-sm text-muted-foreground">
-                  Mari diskusikan ide Anda. Saya terbuka untuk kolaborasi
-                  konten, konsultasi strategi digital, maupun workshop
-                  branding &amp; marketing.
-                </p>
-                <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                  <Button asChild size="lg">
-                    <Link href="/contact">
-                      Hubungi Saya
-                      <ArrowRight className="size-4" />
-                    </Link>
-                  </Button>
-                  <Button asChild variant="outline" size="lg" className="glass">
-                    <Link href="/about">
-                      Tentang Saya
-                    </Link>
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </SectionReveal>
-        </div>
-      </section>
+    <div className="section-pad profile-page">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(blogJsonLd) }} />
+      <div className="chapter-heading">
+        <h1>Catatan <em>Ihsan</em></h1>
+        <p>Di sini aku menulis tentang hal yang kupelajari di balik kamera, saat membuat website, dan ketika mengikuti pasar keuangan.</p>
+      </div>
+      <BlogExplorer posts={typedPosts} categories={typedCategories} tags={typedTags} />
+      <NextStep title="Ada topik yang ingin kamu bahas?" href="/contact" label="Hubungi aku" secondary={["/about", "Tentang aku"]} />
     </div>
   );
 }

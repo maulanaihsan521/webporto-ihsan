@@ -343,7 +343,7 @@ export function GalleryManager({ data, categories }: GalleryManagerProps) {
     () => [
       {
         key: "thumbnail",
-        header: "Preview",
+        header: "Pratinjau",
         className: "w-20",
         render: (row) => {
           const src = row.thumbnail || (row.type === "IMAGE" ? row.url : "");
@@ -398,7 +398,7 @@ export function GalleryManager({ data, categories }: GalleryManagerProps) {
       },
       {
         key: "featured",
-        header: "Featured",
+        header: "Pilihan",
         render: (row) =>
           row.featured ? <Star className="size-4 fill-amber-500 text-amber-500" /> : <span className="text-xs text-muted-foreground">—</span>,
       },
@@ -414,13 +414,13 @@ export function GalleryManager({ data, categories }: GalleryManagerProps) {
 
   const actions = (row: GalleryRow) => (
     <>
-      <Button variant="ghost" size="icon" className="size-8" onClick={() => openEdit(row)} title="Edit">
+      <Button variant="ghost" size="icon" className="size-8" onClick={() => openEdit(row)} title="Ubah">
         <Pencil className="size-3.5" />
       </Button>
       <Button variant="ghost" size="icon" className="size-8" onClick={() => toggleFeatured(row)} title="Toggle Featured">
         <Star className={cn("size-3.5", row.featured && "fill-amber-500 text-amber-500")} />
       </Button>
-      <Button asChild variant="ghost" size="icon" className="size-8" title="View">
+      <Button asChild variant="ghost" size="icon" className="size-8" title="Lihat">
         <a href="/gallery" target="_blank" rel="noopener noreferrer">
           <ExternalLink className="size-3.5" />
         </a>
@@ -441,11 +441,11 @@ export function GalleryManager({ data, categories }: GalleryManagerProps) {
   return (
     <div>
       <AdminPageHeader
-        title="Gallery"
+        title="Galeri"
         description={`${data.length} item galeri terdaftar`}
         icon={ImageIcon}
         action={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <input
               ref={bulkFileRef}
               type="file"
@@ -456,7 +456,7 @@ export function GalleryManager({ data, categories }: GalleryManagerProps) {
             />
             <Button variant="outline" className="rounded-xl" onClick={() => bulkFileRef.current?.click()} disabled={bulkUploading}>
               {bulkUploading ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />}
-              {bulkUploading ? `Uploading... (${bulkProgress.done}/${bulkProgress.total})` : "Upload Banyak"}
+              {bulkUploading ? `Uploading... (${bulkProgress.done}/${bulkProgress.total})` : "Unggah sekaligus"}
             </Button>
             <Button variant="outline" className="rounded-xl" onClick={openReorder} disabled={data.length < 2}>
               <GripVertical className="size-4" /> Atur Urutan

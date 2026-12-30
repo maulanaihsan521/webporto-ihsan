@@ -2,7 +2,9 @@ import { db } from "@/lib/db";
 import { requireAdminSession } from "@/lib/admin-guard";
 import { MessagesManager } from "./messages-manager";
 
-export default async function AdminMessagesPage() {
+export default async function AdminMessagesPage({ searchParams }: {
+  searchParams: Promise<{ id?: string | string[]; filter?: string | string[] }>;
+}) {
   await requireAdminSession();
 
   const messages = await db.message.findMany({
@@ -24,5 +26,15 @@ export default async function AdminMessagesPage() {
     createdAt: m.createdAt.toISOString(),
   }));
 
-  return <MessagesManager data={data} />;
+  const { id, filter } = await searchParams;
+  const unreadOnly = filter === "unread";
+  const selected = data.find((m) => m.id === id && (!unreadOnly || !m.read));
+  return (
+    <MessagesManager
+      key={selected?.id ?? (unreadOnly ? "unread" : "inbox")}
+      data={data}
+      initialId={selected?.id}
+      unreadOnly={unreadOnly}
+    />
+  );
 }

@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter, usePathname } from "next/navigation";
+import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { useTheme } from "next-themes";
+import { Sun, Moon } from "lucide-react";
+import { MotionConfig } from "framer-motion";
 import {
   LayoutDashboard, Briefcase, FileText, Image, Award, Clock, GraduationCap,
   Code2, Settings, Star, HelpCircle, Mail, Users, FolderOpen, Search, Globe,
@@ -36,53 +38,53 @@ interface SessionUser {
 
 const NAV_GROUPS = [
   {
-    label: "Overview",
+    label: "Ringkasan",
     items: [
-      { label: "Dashboard", href: "/x9k2-dashboard", icon: LayoutDashboard },
-      { label: "Analytics", href: "/x9k2-dashboard/analytics", icon: Activity },
-      { label: "Visitors", href: "/x9k2-dashboard/visitors", icon: Globe },
+      { label: "Dasbor", href: "/x9k2-dashboard", icon: LayoutDashboard },
+      { label: "Analitik", href: "/x9k2-dashboard/analytics", icon: Activity },
+      { label: "Kunjungan", href: "/x9k2-dashboard/visitors", icon: Globe },
     ],
   },
   {
-    label: "Content",
+    label: "Konten",
     items: [
-      { label: "Portfolio", href: "/x9k2-dashboard/portfolio", icon: Briefcase },
+      { label: "Portofolio", href: "/x9k2-dashboard/portfolio", icon: Briefcase },
       { label: "Blog", href: "/x9k2-dashboard/blog", icon: FileText },
-      { label: "Comments", href: "/x9k2-dashboard/comments", icon: MessageSquare, badge: "pending" },
-      { label: "Gallery", href: "/x9k2-dashboard/gallery", icon: Image },
-      { label: "Certificates", href: "/x9k2-dashboard/certificates", icon: Award },
-      { label: "Testimonials", href: "/x9k2-dashboard/testimonials", icon: Star },
+      { label: "Komentar", href: "/x9k2-dashboard/comments", icon: MessageSquare, badge: "pending" },
+      { label: "Galeri", href: "/x9k2-dashboard/gallery", icon: Image },
+      { label: "Sertifikat", href: "/x9k2-dashboard/certificates", icon: Award },
+      { label: "Testimoni", href: "/x9k2-dashboard/testimonials", icon: Star },
       { label: "FAQ", href: "/x9k2-dashboard/faq", icon: HelpCircle },
       { label: "Tags", href: "/x9k2-dashboard/tags", icon: Tag },
-      { label: "Categories", href: "/x9k2-dashboard/categories", icon: FolderTree },
+      { label: "Kategori", href: "/x9k2-dashboard/categories", icon: FolderTree },
     ],
   },
   {
-    label: "Profile",
+    label: "Profil",
     items: [
-      { label: "Experience", href: "/x9k2-dashboard/experience", icon: Clock },
-      { label: "Education", href: "/x9k2-dashboard/education", icon: GraduationCap },
-      { label: "Skills", href: "/x9k2-dashboard/skills", icon: Code2 },
-      { label: "Services", href: "/x9k2-dashboard/services", icon: Settings },
+      { label: "Pengalaman", href: "/x9k2-dashboard/experience", icon: Clock },
+      { label: "Pendidikan", href: "/x9k2-dashboard/education", icon: GraduationCap },
+      { label: "Keahlian", href: "/x9k2-dashboard/skills", icon: Code2 },
+      { label: "Layanan", href: "/x9k2-dashboard/services", icon: Settings },
     ],
   },
   {
-    label: "Financial",
+    label: "Keuangan",
     items: [
-      { label: "Market", href: "/x9k2-dashboard/market", icon: TrendingUp },
+      { label: "Pasar", href: "/x9k2-dashboard/market", icon: TrendingUp },
     ],
   },
   {
-    label: "System",
+    label: "Sistem",
     items: [
-      { label: "Messages", href: "/x9k2-dashboard/messages", icon: Mail, badge: "unread" },
+      { label: "Pesan", href: "/x9k2-dashboard/messages", icon: Mail, badge: "unread" },
       { label: "Newsletter", href: "/x9k2-dashboard/newsletter", icon: MailCheck },
-      { label: "Media Library", href: "/x9k2-dashboard/media", icon: FolderOpen },
-      { label: "Users", href: "/x9k2-dashboard/users", icon: Users },
-      { label: "Settings", href: "/x9k2-dashboard/settings", icon: Settings },
+      { label: "Pustaka media", href: "/x9k2-dashboard/media", icon: FolderOpen },
+      { label: "Pengguna", href: "/x9k2-dashboard/users", icon: Users },
+      { label: "Pengaturan", href: "/x9k2-dashboard/settings", icon: Settings },
       { label: "SEO", href: "/x9k2-dashboard/seo", icon: Search },
-      { label: "Activity Log", href: "/x9k2-dashboard/activity-log", icon: Database },
-      { label: "Backup", href: "/x9k2-dashboard/backup", icon: ShieldCheck },
+      { label: "Log aktivitas", href: "/x9k2-dashboard/activity-log", icon: Database },
+      { label: "Cadangan", href: "/x9k2-dashboard/backup", icon: ShieldCheck },
     ],
   },
 ];
@@ -99,20 +101,15 @@ interface SidebarContentProps {
 
 function SidebarContent({ pathname, unreadCount, pendingComments, onNavigate }: SidebarContentProps) {
   return (
-    <div className="flex flex-col h-full">
+    <div className="studio-sidebar flex flex-col h-full">
       <div className="p-5 border-b">
-        <Link href="/x9k2-dashboard" className="flex items-center gap-2.5">
-          <div className="size-9 rounded-xl bg-primary flex items-center justify-center text-primary-foreground font-bold text-sm shadow-lg shadow-primary/30">
-            MI
-          </div>
-          <div className="flex flex-col leading-none">
-            <span className="font-bold text-sm">Portfolio CMS</span>
-            <span className="text-[10px] text-muted-foreground">Admin Dashboard</span>
-          </div>
+        <Link href="/x9k2-dashboard" prefetch={false} onClick={onNavigate} className="flex items-center gap-2.5">
+          <span className="wordmark">ihsan<span>.</span></span>
+          <span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold">Studio</span>
         </Link>
       </div>
 
-      <nav className="flex-1 overflow-y-auto p-3 space-y-5 no-scrollbar">
+      <nav aria-label="Menu studio" className="flex-1 overflow-y-auto p-3 space-y-5 no-scrollbar">
         {NAV_GROUPS.map((group) => (
           <div key={group.label}>
             <p className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -125,6 +122,8 @@ function SidebarContent({ pathname, unreadCount, pendingComments, onNavigate }: 
                   <Link
                     key={item.href}
                     href={item.href}
+                    prefetch={false}
+                    aria-current={active ? "page" : undefined}
                     onClick={onNavigate}
                     className={cn(
                       "flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors relative",
@@ -163,7 +162,7 @@ function SidebarContent({ pathname, unreadCount, pendingComments, onNavigate }: 
           className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
         >
           <ExternalLink className="size-4" />
-          View Website
+          Lihat situs
         </Link>
       </div>
     </div>
@@ -171,119 +170,144 @@ function SidebarContent({ pathname, unreadCount, pendingComments, onNavigate }: 
 }
 
 export function AdminShell({ children, user }: { children: React.ReactNode; user: SessionUser }) {
-  const router = useRouter();
+  const { resolvedTheme, setTheme } = useTheme();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [pendingComments, setPendingComments] = useState(0);
 
+  const isLogin = pathname === "/x9k2-dashboard/login";
+
   useEffect(() => {
-    // BUG FIX 2026-12-03: GET /api/contact mengembalikan { data, pagination }
-    // (bukan array mentah) — `Array.isArray(data)` selalu false sehingga
-    // badge unread TIDAK PERnah ter-update. Terima kedua bentuk response.
-    fetch("/api/contact").then((r) => r.json()).then((data) => {
-      const list = Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : [];
-      setUnreadCount(list.filter((m: { read?: boolean }) => !m.read).length);
-    }).catch(() => {});
-    fetch("/api/admin/comments?status=pending").then((r) => r.json()).then((data) => {
-      const list = Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : [];
-      setPendingComments(list.length);
-    }).catch(() => {});
-  }, [pathname]);
+    if (isLogin) return;
+    let controller: AbortController | undefined;
+    async function loadCounts() {
+      controller?.abort();
+      controller = new AbortController();
+      const { signal } = controller;
+      try {
+        const response = await fetch("/api/admin/inbox-counts", { signal });
+        if (!response.ok) return;
+        const counts = await response.json();
+        if (!signal.aborted) {
+          setUnreadCount(counts.unread);
+          setPendingComments(counts.pending);
+        }
+      } catch {
+        // Keep the last known counts if the request is interrupted.
+      }
+    }
+    void loadCounts();
+    window.addEventListener("studio:inbox", loadCounts);
+    return () => {
+      controller?.abort();
+      window.removeEventListener("studio:inbox", loadCounts);
+    };
+  }, [pathname, isLogin]);
+
+  if (isLogin) return children;
 
   const logout = async () => {
-    await fetch("/api/auth/login", { method: "DELETE" });
-    toast.success("Logged out");
-    router.push("/x9k2-dashboard/login");
-    router.refresh();
+    try {
+      const response = await fetch("/api/auth/login", { method: "DELETE" });
+      if (!response.ok) throw new Error();
+      window.location.replace("/x9k2-dashboard/login");
+    } catch {
+      toast.error("Belum berhasil keluar. Coba lagi.");
+    }
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <aside className="fixed inset-y-0 left-0 z-40 w-64 border-r bg-card/50 backdrop-blur-xl hidden lg:block">
-        <SidebarContent pathname={pathname} unreadCount={unreadCount} pendingComments={pendingComments} onNavigate={() => setMobileOpen(false)} />
-      </aside>
-
-      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="left" className="w-72 p-0">
-          <SheetTitle className="sr-only">Admin Navigation</SheetTitle>
+    <MotionConfig reducedMotion="user">
+      <div className="admin-shell min-h-screen bg-background">
+        <aside className="fixed inset-y-0 left-0 z-40 w-64 border-r bg-card/50 backdrop-blur-xl hidden lg:block">
           <SidebarContent pathname={pathname} unreadCount={unreadCount} pendingComments={pendingComments} onNavigate={() => setMobileOpen(false)} />
-        </SheetContent>
-      </Sheet>
+        </aside>
 
-      <div className="lg:pl-64">
-        <header className="sticky top-0 z-30 h-16 border-b bg-background/80 backdrop-blur-xl">
-          <div className="h-full flex items-center justify-between gap-4 px-4 sm:px-6">
-            <div className="flex items-center gap-3">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="lg:hidden size-9"
-                onClick={() => setMobileOpen(true)}
-              >
-                <Menu className="size-5" />
-              </Button>
-              <div className="hidden sm:flex items-center gap-1.5 text-sm text-muted-foreground">
-                <span>Admin</span>
-                <span>/</span>
-                <span className="text-foreground font-medium capitalize">
-                  {pathname === "/x9k2-dashboard" ? "Dashboard" : pathname.split("/")[2] || "Dashboard"}
-                </span>
+        <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+          <SheetContent side="left" className="w-72 p-0">
+            <SheetTitle className="sr-only">Navigasi studio</SheetTitle>
+            <SidebarContent pathname={pathname} unreadCount={unreadCount} pendingComments={pendingComments} onNavigate={() => setMobileOpen(false)} />
+          </SheetContent>
+        </Sheet>
+
+        <div className="lg:pl-64">
+          <header className="sticky top-0 z-30 h-16 border-b bg-background/80 backdrop-blur-xl">
+            <div className="h-full flex items-center justify-between gap-2 px-2 sm:px-6">
+              <div className="flex min-w-0 items-center gap-1 sm:gap-3">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Buka menu studio" className="lg:hidden size-11"
+                  onClick={() => setMobileOpen(true)}
+                >
+                  <Menu className="size-5" />
+                </Button>
+                <div className="flex items-center min-w-0 gap-1.5 text-sm text-muted-foreground">
+                  <span className="hidden sm:inline">Studio /</span>
+                  <span className="text-foreground font-medium truncate">
+                    {NAV_GROUPS.flatMap(group => group.items).find(item => item.href === pathname)?.label ?? "Dasbor"}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+                <Button variant="outline" size="icon" aria-label="Ganti tema" onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
+                  <Moon className="dark:hidden" /><Sun className="hidden dark:block" />
+                </Button>
+                <Button asChild variant="ghost" size="icon" className="size-9 relative">
+                  <Link href="/x9k2-dashboard/messages" aria-label={unreadCount ? `Buka pesan, ${unreadCount} belum dibaca` : "Buka pesan"}>
+                    <Bell className="size-4" />
+                    {unreadCount > 0 && (
+                      <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-red-500" />
+                    )}
+                  </Link>
+                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button className="flex min-h-10 min-w-10 items-center justify-center gap-2 px-2 py-1.5 rounded-lg hover:bg-accent transition-colors">
+                      <span className="sr-only">Menu akun </span>
+                      <Avatar aria-hidden="true" className="size-8">
+                        <AvatarFallback className="bg-primary/15 text-primary text-xs">
+                          {user.name?.charAt(0) || "A"}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="sr-only sm:not-sr-only sm:flex flex-col items-start leading-none">
+                        <span className="max-w-36 truncate text-sm font-medium">{user.name}</span>
+                        <span className="text-[10px] text-muted-foreground">{user.role}</span>
+                      </div>
+                      <ChevronDown className="hidden size-3.5 text-muted-foreground sm:block" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56">
+                    <DropdownMenuLabel>
+                      <div className="flex flex-col [overflow-wrap:anywhere]">
+                        <span>{user.name}</span>
+                        <span className="text-xs text-muted-foreground font-normal">{user.email}</span>
+                      </div>
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild>
+                      <Link href="/x9k2-dashboard/settings"><Settings className="size-4 mr-2" /> Pengaturan</Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/" target="_blank"><ExternalLink className="size-4 mr-2" /> Lihat situs</Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={logout} className="text-red-600 focus:text-red-600">
+                      <LogOut className="size-4 mr-2" /> Keluar
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </div>
+          </header>
 
-            <div className="flex items-center gap-2">
-              <Button asChild variant="ghost" size="icon" className="size-9 relative">
-                <Link href="/x9k2-dashboard/messages">
-                  <Bell className="size-4" />
-                  {unreadCount > 0 && (
-                    <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-red-500" />
-                  )}
-                </Link>
-              </Button>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-accent transition-colors" suppressHydrationWarning>
-                    <Avatar className="size-8">
-                      <AvatarFallback className="bg-primary/15 text-primary text-xs">
-                        {user.name?.charAt(0) || "A"}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="hidden sm:flex flex-col items-start leading-none">
-                      <span className="text-sm font-medium">{user.name}</span>
-                      <span className="text-[10px] text-muted-foreground">{user.role}</span>
-                    </div>
-                    <ChevronDown className="size-3.5 text-muted-foreground" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuLabel>
-                    <div className="flex flex-col">
-                      <span>{user.name}</span>
-                      <span className="text-xs text-muted-foreground font-normal">{user.email}</span>
-                    </div>
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link href="/x9k2-dashboard/settings"><Settings className="size-4 mr-2" /> Settings</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/" target="_blank"><ExternalLink className="size-4 mr-2" /> View Site</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={logout} className="text-red-600 focus:text-red-600">
-                    <LogOut className="size-4 mr-2" /> Logout
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          </div>
-        </header>
-
-        <main className="p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto">
-          {children}
-        </main>
+          <main className="p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto">
+            {children}
+          </main>
+        </div>
       </div>
-    </div>
+    </MotionConfig>
   );
 }

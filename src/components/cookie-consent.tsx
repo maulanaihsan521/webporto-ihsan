@@ -1,79 +1,89 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Cookie, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+
+type Choice = "accepted" | "declined";
+const key = "cookie-consent";
+const changeEvent = "portfolio:consent";
+const openEvent = "portfolio:preferences";
+let temporary: Choice | undefined;
+
+function readConsent() {
+  if (temporary) return temporary;
+  try {
+    const value = localStorage.getItem(key);
+    if (value === "accepted" || value === "declined") return value;
+  } catch { /* Private browsing may disable storage. */ }
+  return "unknown" as const;
+}
+
+function subscribe(listener: () => void) {
+  const sync = (e: StorageEvent) => {
+    if (e.key !== key && e.key !== null) return;
+    temporary = undefined;
+    listener();
+  };
+  window.addEventListener("storage", sync);
+  window.addEventListener(changeEvent, listener);
+  return () => {
+    window.removeEventListener("storage", sync);
+    window.removeEventListener(changeEvent, listener);
+  };
+}
+
+export function useAnalyticsConsent() {
+  return useSyncExternalStore(subscribe, readConsent, () => null);
+}
+
+export function CookieSettingsButton() {
+  return (
+    <button type="button" className="min-h-11 hover:text-primary"
+      onClick={() => window.dispatchEvent(new Event(openEvent))}>
+      Pengaturan cookie
+    </button>
+  );
+}
 
 export function CookieConsent() {
-  const [show, setShow] = useState(false);
+  const consent = useAnalyticsConsent();
+  const panel = useRef<HTMLElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
-    const consent = localStorage.getItem("cookie-consent");
-    if (!consent) {
-      // FIX 2026-09-17: muncul lebih awal (800ms, sebelumnya 2000ms).
-      // Delay 2s membuat banner "muncul di bawah kursor" tepat saat user
-      // sudah mulai berinteraksi (mis. klik tab di halaman market) — klik
-      // pertama nyasar ke banner dan terasa "harus klik beberapa kali".
-      const t = setTimeout(() => setShow(true), 800);
-      return () => clearTimeout(t);
-    }
+    const open = () => {
+      opener.current = document.activeElement as HTMLElement;
+      setEditing(true);
+      requestAnimationFrame(() => panel.current?.focus());
+    };
+    window.addEventListener(openEvent, open);
+    return () => window.removeEventListener(openEvent, open);
   }, []);
 
-  const accept = () => {
-    localStorage.setItem("cookie-consent", "accepted");
-    setShow(false);
-  };
-  const decline = () => {
-    localStorage.setItem("cookie-consent", "declined");
-    setShow(false);
-  };
+  function save(value: Choice) {
+    try {
+      localStorage.setItem(key, value);
+      temporary = undefined;
+    } catch { temporary = value; }
+    window.dispatchEvent(new Event(changeEvent));
+    setEditing(false);
+    opener.current?.focus({ preventScroll: true });
+    opener.current = null;
+  }
 
+  if (!consent || (consent !== "unknown" && !editing)) return null;
   return (
-    <AnimatePresence>
-      {show && (
-        <motion.div
-          initial={{ opacity: 0, y: 100 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 100 }}
-          transition={{ type: "spring", stiffness: 200, damping: 25 }}
-          // FIX 2026-09-17: wrapper fixed hanya pengangkat posisi — biarkan
-          // hanya kartu consent yang menangkap klik, supaya area transparent
-          // / saat animasi keluar tidak memblokir interaksi halaman.
-          className="pointer-events-none fixed bottom-20 lg:bottom-4 inset-x-4 z-50 mx-auto max-w-3xl"
-          role="region"
-          aria-label="Persetujuan cookie"
-        >
-          <div className="pointer-events-auto glass-strong rounded-2xl p-4 sm:p-5 shadow-2xl flex flex-col sm:flex-row items-start sm:items-center gap-4">
-            <div className="size-10 rounded-xl bg-primary/15 flex items-center justify-center shrink-0">
-              <Cookie className="size-5 text-primary" />
-            </div>
-            <div className="flex-1">
-              <p className="text-sm font-medium mb-0.5">Kami menggunakan cookies</p>
-              <p className="text-xs text-muted-foreground">
-                Kami menggunakan cookies untuk meningkatkan pengalaman Anda. Dengan terus menggunakan situs ini, Anda menyetujui kebijakan privasi kami.
-              </p>
-            </div>
-            <div className="flex gap-2 w-full sm:w-auto">
-              <Button variant="outline" size="sm" onClick={decline} className="flex-1 sm:flex-none rounded-lg">
-                Tolak
-              </Button>
-              <Button size="sm" onClick={accept} className="flex-1 sm:flex-none rounded-lg">
-                Terima
-              </Button>
-            </div>
-            <button
-              onClick={decline}
-              // A11Y: ikon 16px terlalu kecil utk sentuhan — hit area diperluas
-              // ke 44px via pseudo-element tanpa menggeser posisi visual.
-              className="absolute top-2 right-2 text-muted-foreground hover:text-foreground sm:hidden relative after:absolute after:-inset-3.5 after:content-['']"
-              aria-label="Tutup banner cookie"
-            >
-              <X className="size-4" />
-            </button>
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <section className="analytics-notice" data-editing={editing} aria-labelledby="stats-title" ref={panel} tabIndex={-1}>
+      <p>
+        <strong className="block" id="stats-title">Izinkan statistik kunjungan?</strong>
+        <span className="text-muted-foreground">Aku menghitung halaman yang dibaca untuk memilih topik berikutnya. </span>
+        <Link prefetch={false} href="/privacy-policy#cookies" className="text-primary underline underline-offset-2">Privasi</Link>
+      </p>
+      <div className="flex gap-2">
+        <button type="button" aria-pressed={consent === "declined"} onClick={() => save("declined")}>Tolak</button>
+        <button type="button" aria-pressed={consent === "accepted"} onClick={() => save("accepted")}>Terima</button>
+      </div>
+    </section>
   );
 }

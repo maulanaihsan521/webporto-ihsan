@@ -31,13 +31,12 @@ export const SITE_CONFIG = {
     "Maulana Ihsan",
     "Ihsan Rohim",
   ] as readonly string[],
-  tagline: "Digital Marketing & Financial Market Analyst",
+  tagline: "Website, foto, video, dan pemasaran digital",
   /** Primary homepage <title> — used as the default metadata title */
-  fullTitle: "Maulana Ihsan Rohim — Digital Marketing & Financial Market",
-  description:
-    "Portfolio profesional Maulana Ihsan Rohim — Freelancer Digital Marketing, Social Media Specialist, Photo & Video Production, Video Editor, dan Financial Market.",
+  fullTitle: "Maulana Ihsan Rohim | Website, foto, dan video",
+  description: "Karya Maulana Ihsan Rohim dalam pengembangan website, fotografi, produksi video, dan pemasaran digital.",
   /** Default OG image — must be an absolute URL for some crawlers */
-  ogImage: `${SITE_URL}/uploads/home-preview.webp`,
+  ogImage: `${SITE_URL}/uploads/ihsan-portfolio.jpg`,
   locale: "id_ID",
   author: "Maulana Ihsan Rohim",
   twitter: "@maulanaihsan",

@@ -264,7 +264,7 @@ export function PortfolioManager({ data, categories }: PortfolioManagerProps) {
     () => [
       {
         key: "thumbnail",
-        header: "Thumbnail",
+        header: "Sampul",
         className: "w-20",
         render: (row) =>
           row.thumbnail ? (
@@ -319,7 +319,7 @@ export function PortfolioManager({ data, categories }: PortfolioManagerProps) {
       },
       {
         key: "featured",
-        header: "Featured",
+        header: "Pilihan",
         render: (row) =>
           row.featured ? (
             <Star className="size-4 fill-amber-500 text-amber-500" />
@@ -340,7 +340,7 @@ export function PortfolioManager({ data, categories }: PortfolioManagerProps) {
       },
       {
         key: "viewCount",
-        header: "Views",
+        header: "Dilihat",
         sortable: true,
         render: (row) => (
           <span className="flex items-center gap-1 text-sm">
@@ -361,7 +361,7 @@ export function PortfolioManager({ data, categories }: PortfolioManagerProps) {
         className="size-8"
         onClick={() => openEdit(row)}
         disabled={editingId === row.id}
-        title="Edit"
+        title="Ubah"
       >
         {editingId === row.id ? (
           <Loader2 className="size-3.5 animate-spin" />
@@ -378,7 +378,7 @@ export function PortfolioManager({ data, categories }: PortfolioManagerProps) {
       >
         <Eye className="size-3.5" />
       </Button>
-      <Button asChild variant="ghost" size="icon" className="size-8" title="View">
+      <Button asChild variant="ghost" size="icon" className="size-8" title="Lihat">
         <a href={`/portfolio/${row.slug}`} target="_blank" rel="noopener noreferrer">
           <ExternalLink className="size-3.5" />
         </a>
@@ -399,7 +399,7 @@ export function PortfolioManager({ data, categories }: PortfolioManagerProps) {
   return (
     <div>
       <AdminPageHeader
-        title="Portfolio"
+        title="Portofolio"
         description={`${data.length} proyek terdaftar`}
         icon={Briefcase}
         action={
@@ -414,7 +414,7 @@ export function PortfolioManager({ data, categories }: PortfolioManagerProps) {
         columns={columns}
         actions={actions}
         searchKeys={["title", "client", "slug"]}
-        searchPlaceholder="Cari portfolio..."
+        searchPlaceholder="Cari portofolio"
         pageSize={10}
       />
 

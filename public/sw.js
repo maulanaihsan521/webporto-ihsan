@@ -12,7 +12,7 @@
  * Updated: 2026-08-04 (post re-test — added SRI verification)
  */
 
-const CACHE_VERSION = "v6-review-perf-2026-12-03";
+const CACHE_VERSION = "v7-studio-2026-12-30";
 const CACHE_NAME = `maulana-portfolio-${CACHE_VERSION}`;
 
 // Static assets dengan integrity hash (SHA-256)
@@ -118,6 +118,25 @@ async function trimCache(cache) {
   }
 }
 
+// A legacy installation may still control this origin. Cache only shareable
+// responses and keep router payloads and private admin pages out of storage.
+function mayCache(response) {
+  return response.status === 200 && !response.redirected &&
+    !/private|no-store|no-cache/i.test(response.headers.get("cache-control") || "") &&
+    !/noindex/i.test(response.headers.get("x-robots-tag") || "") &&
+    !/text\/x-component/i.test(response.headers.get("content-type") || "");
+}
+
+async function storeResponse(cache, request, response) {
+  if (!mayCache(response)) return;
+  try {
+    await cache.put(request, response.clone());
+    await trimCache(cache);
+  } catch {
+    // Cache quota and Vary errors must not replace a successful response.
+  }
+}
+
 // ============================================================
 // Install Event — cache static assets dengan SRI verification
 // ============================================================
@@ -143,6 +162,7 @@ self.addEventListener("install", (event) => {
             continue;
           }
 
+          if (!mayCache(response)) continue;
           await cache.put(asset.url, response);
           console.log(`[SW] Cached: ${asset.url}`);
         } catch (e) {
@@ -165,7 +185,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k !== CACHE_NAME)
+            .filter((k) => k.startsWith("maulana-portfolio-") && k !== CACHE_NAME)
             .map((k) => {
               console.log("[SW] Deleting old cache:", k);
               return caches.delete(k);
@@ -192,76 +212,36 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/_next/")) return;
   if (url.origin !== self.location.origin) return;
 
-  // Network-first untuk navigation (selalu dapat fresh HTML)
-  if (request.mode === "navigate") {
-    event.respondWith(
-      (async () => {
-        try {
-          const networkResponse = await fetch(request);
+  if (request.headers.has("RSC") || url.searchParams.has("_rsc") || request.headers.has("authorization")) return;
 
-          // Verify integrity jika response OK
-          if (networkResponse.ok) {
-            const cache = await caches.open(CACHE_NAME);
-            const copy = networkResponse.clone();
-            // Untuk navigation, skip SRI (halaman dinamis) tapi simpan dengan expiration
-            await cache.put(request, copy);
-            await trimCache(cache);
-          }
+  const navigation = request.mode === "navigate";
+  if (!navigation && !["image", "font", "manifest", "style", "script"].includes(request.destination)) return;
 
-          return networkResponse;
-        } catch {
-          // Fallback ke cache, lalu ke cached root
-          const cached = await caches.match(request);
-          if (cached && isFresh(cached)) return cached;
-          return (await caches.match("/")) || new Response("Offline", { status: 503 });
-        }
-      })()
-    );
-    return;
-  }
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME).catch(() => null);
+    if (!cache) return fetch(request);
 
-  // Stale-while-revalidate untuk static assets
-  event.respondWith(
-    (async () => {
-      const cache = await caches.open(CACHE_NAME);
-      const cached = await cache.match(request);
-
-      // Jika cached dan masih fresh, serve langsung & revalidate di background
-      if (cached && isFresh(cached)) {
-        // Revalidate di background (non-blocking)
-        fetch(request)
-          .then(async (fresh) => {
-            if (fresh.ok) {
-              // Verify integrity sebelum update cache
-              const isValid = await verifyIntegrity(fresh.clone(), null); // null = skip untuk dynamic
-              if (isValid) {
-                await cache.put(request, fresh.clone());
-                await trimCache(cache);
-              }
-            }
-          })
-          .catch(() => {});
-        return cached;
-      }
-
-      // Jika cached tapi expired, hapus & fetch fresh
-      if (cached) {
-        await cache.delete(request);
-      }
-
-      // Fetch dari network
+    if (navigation) {
       try {
-        const networkResponse = await fetch(request);
-        if (networkResponse.ok) {
-          const copy = networkResponse.clone();
-          await cache.put(request, copy);
-          await trimCache(cache);
-        }
-        return networkResponse;
+        const response = await fetch(request);
+        await storeResponse(cache, request, response);
+        return response;
       } catch {
-        // Fallback ke cached (meskipun expired) jika network gagal
-        return cached || new Response("Offline", { status: 503 });
+        const cached = await cache.match(request);
+        if (cached && isFresh(cached)) return cached;
+        return (await cache.match("/")) || new Response("Offline", { status: 503 });
       }
-    })()
-  );
+    }
+
+    const cached = await cache.match(request);
+    const refresh = fetch(request).then(async (response) => {
+      await storeResponse(cache, request, response);
+      return response;
+    });
+    if (cached && isFresh(cached)) {
+      event.waitUntil(refresh.catch(() => {}));
+      return cached;
+    }
+    return refresh.catch(() => cached || new Response("Offline", { status: 503 }));
+  })());
 });

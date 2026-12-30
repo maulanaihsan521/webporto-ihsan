@@ -1,6 +1,4 @@
-"use client";
-
-import { useMemo } from "react";
+import { isSafeHttpUrl } from "@/lib/utils";
 import { FileText } from "lucide-react";
 import { PdfViewer } from "@/components/pdf-viewer";
 
@@ -9,40 +7,41 @@ import { PdfViewer } from "@/components/pdf-viewer";
  * Detects <a href="*.pdf"> links and <embed src="*.pdf"> in the content.
  */
 export function PdfLinkExtractor({ content, title }: { content: string; title: string }) {
-  const pdfUrls = useMemo(() => {
+  const getDocuments = () => {
     const urls: { url: string; label: string }[] = [];
-    
+
     // Find <a href="*.pdf"> links
     const linkRegex = /<a[^>]+href=["']([^"']*\.pdf[^"']*)["'][^>]*>(.*?)<\/a>/gi;
     let match;
     while ((match = linkRegex.exec(content)) !== null) {
       const url = match[1];
-      const label = match[2]?.replace(/<[^>]*>/g, "").trim() || "PDF Document";
+      const label = match[2]?.replace(/<[^>]*>/g, "").trim() || "Dokumen PDF";
       if (!urls.find((u) => u.url === url)) {
         urls.push({ url, label });
       }
     }
-    
+
     // Find <embed src="*.pdf"> or <iframe src="*.pdf">
     const embedRegex = /<(?:embed|iframe)[^>]+src=["']([^"']*\.pdf[^"']*)["']/gi;
     while ((match = embedRegex.exec(content)) !== null) {
       const url = match[1];
       if (!urls.find((u) => u.url === url)) {
-        urls.push({ url, label: "PDF Document" });
+        urls.push({ url, label: "Dokumen PDF" });
       }
     }
-    
+
     // Also find plain URLs ending in .pdf
     const plainUrlRegex = /https?:\/\/[^\s"'<>]+\.pdf([?#][^\s"'<>]*)?/gi;
     while ((match = plainUrlRegex.exec(content)) !== null) {
       const url = match[0];
       if (!urls.find((u) => u.url === url)) {
-        urls.push({ url, label: "PDF Document" });
+        urls.push({ url, label: "Dokumen PDF" });
       }
     }
-    
+
     return urls;
-  }, [content]);
+  };
+  const pdfUrls = getDocuments().filter(({ url }) => isSafeHttpUrl(url) || /^\/(?!\/)/.test(url));
 
   if (pdfUrls.length === 0) return null;
 
@@ -61,7 +60,7 @@ export function PdfLinkExtractor({ content, title }: { content: string; title: s
             url={pdf.url}
             title={`${title} - ${pdf.label}`}
             trigger={
-              <button className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-border bg-background hover:bg-accent transition-colors text-sm font-medium">
+              <button type="button" className="min-h-11 inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-border bg-background hover:bg-accent transition-colors text-sm font-medium">
                 <FileText className="size-4 text-primary" />
                 {pdf.label}
               </button>
