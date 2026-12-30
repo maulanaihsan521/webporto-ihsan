@@ -7,11 +7,15 @@ import path from "path";
 import { isOssEnabled, uploadToOss, deleteFromOss } from "@/lib/oss";
 import { isSupabaseStorageEnabled, uploadToSupabase, deleteFromSupabase, isSupabaseStorageUrl } from "@/lib/supabase-storage";
 import { revalidatePublicPages } from "@/lib/revalidate";
-import { shouldConvertToWebp, convertImageToWebp, toWebpFilename } from "@/lib/image-convert";
+import { randomUUID } from "node:crypto";
+import { photoPreview } from "@/lib/photo-preview";
+import { MAX_MEDIA_BYTES, originalName, photoMime } from "@/lib/photo-upload";
+import { readLargePhoto, saveOriginal, deleteOriginal } from "@/lib/photo-storage";
+
+export const maxDuration = 60;
 
 const PUBLIC_UPLOAD_DIR = path.join(process.cwd(), "public", "uploads");
 const TMP_UPLOAD_DIR = "/tmp/uploads"; // Writable on Alibaba Cloud FC serverless
-const MAX_SIZE = 20 * 1024 * 1024; // 20MB
 
 // SECURITY (Task 12): Allowlist ekstensi upload — tolak SVG/HTML/exe (stored-XSS
 // via content-type serv asli / navigasi langsung). Semua upload kini admin-only.
@@ -49,7 +53,12 @@ export async function POST(req: NextRequest) {
     if (session.role !== "ADMIN") return NextResponse.json({ error: "Forbidden: admin only" }, { status: 403 });
 
     const formData = await req.formData();
-    const files = formData.getAll("files") as File[];
+    const files = formData.getAll("files").filter((entry): entry is File => typeof entry !== "string");
+    const staged = formData.get("staged");
+    if (typeof staged === "string" && isSupabaseStorageEnabled && !files.length) {
+      files.push(await readLargePhoto(staged, String(formData.get("name") ?? "")));
+    }
+    if (!files.length) return NextResponse.json({ error: "Pilih file untuk diunggah." }, { status: 400 });
     const folder = (formData.get("folder") as string) || "/";
 
     // ITERATION 2026-08-26: Explicit type annotation untuk fix TS inference
@@ -62,11 +71,11 @@ export async function POST(req: NextRequest) {
     };
     const results: UploadResult[] = [];
     for (const file of files) {
-      if (file.size > MAX_SIZE) {
-        results.push({ name: file.name, error: "File too large (max 20MB)" });
+      if (!file.size || file.size > MAX_MEDIA_BYTES) {
+        results.push({ name: file.name, error: "File kosong atau melebihi 20 MB." });
         continue;
       }
-      let ext = path.extname(file.name).toLowerCase();
+      const ext = path.extname(file.name).toLowerCase();
       let mime = file.type || "application/octet-stream";
 
       // SECURITY (Task 12): gate ekstensi + MIME sebelum diproses/di-upload.
@@ -74,40 +83,35 @@ export async function POST(req: NextRequest) {
         results.push({ name: file.name, error: `Tipe file tidak diizinkan (${ext || "tanpa ekstensi"})` });
         continue;
       }
-      // Anotasi eksplisit `Buffer` (= Buffer<ArrayBufferLike>): Buffer.from()
-      // menghasilkan Buffer<ArrayBuffer>, sedangkan output sharp toBuffer()
-      // bertipe Buffer<ArrayBufferLike> → tanpa anotasi, assignment
-      // hasil konversi WebP di bawah menghasilkan TS2322.
-      let buffer: Buffer = Buffer.from(await file.arrayBuffer());
-      let displayName = file.name;
+      const input = Buffer.from(await file.arrayBuffer());
+      let buffer: Buffer = input;
+      let width: number | null = null;
+      let height: number | null = null;
+      const imageType = photoMime(file.name);
+      const id = randomUUID();
+      let filename = id + ext;
+      let archive: string | undefined;
 
-      // ── WEBP AUTO-CONVERSION ──────────────────────────────────────────
-      // Hemat egress Supabase (kuota free plan 5GB/bln terlampaui):
-      // semua JPG/PNG dikonversi ke WebP q82 max 2560px → ukuran turun
-      // 60-90%, kualitas visual tetap bagus. GIF/SVG/WebP/file kecil dilewati.
-      let convertedWidth: number | null = null;
-      let convertedHeight: number | null = null;
-      if (shouldConvertToWebp(file.name, mime, buffer.length)) {
+      if (imageType) {
+        mime = imageType;
         try {
-          const converted = await convertImageToWebp(buffer);
-          // Safety net: kalau hasil konversi malah lebih besar dari aslinya
-          // (sangat jarang — mis. PNG 1-bit), pakai file asli.
-          if (converted.buffer.length < buffer.length) {
-            buffer = converted.buffer;
-            ext = ".webp";
-            mime = "image/webp";
-            displayName = toWebpFilename(displayName);
-            convertedWidth = converted.width;
-            convertedHeight = converted.height;
+          const preview = await photoPreview(input, imageType, isSupabaseStorageEnabled);
+          width = preview.width;
+          height = preview.height;
+          if (isSupabaseStorageEnabled) {
+            archive = filename;
+            mime = preview.mime;
+            buffer = preview.bytes;
+            filename = "photos/" + archive + (mime === "image/webp" ? ".webp" : ext);
           }
-        } catch (e) {
-          // Konversi gagal (file korup?) → upload file asli apa adanya.
-          console.warn(`[webp-convert] skip ${file.name}:`, (e as Error)?.message);
+        } catch {
+          results.push({ name: file.name, error: "Foto rusak, terlalu besar, atau formatnya tidak sesuai." });
+          continue;
         }
+      } else if (mime.startsWith("image/")) {
+        results.push({ name: file.name, error: "Ekstensi gambar tidak sesuai." });
+        continue;
       }
-
-      const baseName = path.basename(file.name, path.extname(file.name)).replace(/[^a-zA-Z0-9-_]/g, "_");
-      const filename = `${Date.now()}_${baseName}${ext}`;
 
       let type = "DOCUMENT";
       if (mime.startsWith("image/")) type = "IMAGE";
@@ -115,61 +119,74 @@ export async function POST(req: NextRequest) {
       else if (mime.startsWith("audio/")) type = "AUDIO";
       else if (/(zip|rar|7z|tar|gz)/.test(ext)) type = "ARCHIVE";
 
-      let url: string;
+      let url: string | undefined;
+      try {
+        if (archive && imageType) await saveOriginal(archive, input, imageType);
+      } catch {
+        results.push({ name: file.name, error: "Foto asli gagal disimpan. Coba lagi." });
+        continue;
+      }
+      try {
+        if (isSupabaseStorageEnabled) {
+          // ✅ Supabase Storage: permanent cloud storage (survives re-deploys)
+          url = await uploadToSupabase(`uploads/${filename}`, buffer, mime);
+        } else if (isOssEnabled) {
+          // ✅ OSS: Upload to cloud (permanent storage)
+          const ossKey = `uploads/${filename}`;
+          url = await uploadToOss(ossKey, buffer, mime);
+        } else {
+          // ✅ No OSS: Write to /tmp/uploads (writable on serverless) AND public/uploads (local dev)
+          let written = false;
 
-      if (isSupabaseStorageEnabled) {
-        // ✅ Supabase Storage: permanent cloud storage (survives re-deploys)
-        url = await uploadToSupabase(`uploads/${filename}`, buffer, mime);
-      } else if (isOssEnabled) {
-        // ✅ OSS: Upload to cloud (permanent storage)
-        const ossKey = `uploads/${filename}`;
-        url = await uploadToOss(ossKey, buffer, mime);
-      } else {
-        // ✅ No OSS: Write to /tmp/uploads (writable on serverless) AND public/uploads (local dev)
-        let written = false;
+          // Try /tmp/uploads (serverless writable)
+          try {
+            await mkdir(TMP_UPLOAD_DIR, { recursive: true });
+            const tmpPath = path.join(TMP_UPLOAD_DIR, filename);
+            await writeFile(tmpPath, buffer);
+            written = true;
+          } catch {}
 
-        // Try /tmp/uploads (serverless writable)
-        try {
-          await mkdir(TMP_UPLOAD_DIR, { recursive: true });
-          const tmpPath = path.join(TMP_UPLOAD_DIR, filename);
-          await writeFile(tmpPath, buffer);
-          written = true;
-        } catch {}
+          // Also try public/uploads (local dev)
+          try {
+            await mkdir(PUBLIC_UPLOAD_DIR, { recursive: true });
+            const publicPath = path.join(PUBLIC_UPLOAD_DIR, filename);
+            await writeFile(publicPath, buffer);
+            written = true;
+          } catch {}
 
-        // Also try public/uploads (local dev)
-        try {
-          await mkdir(PUBLIC_UPLOAD_DIR, { recursive: true });
-          const publicPath = path.join(PUBLIC_UPLOAD_DIR, filename);
-          await writeFile(publicPath, buffer);
-        } catch {}
+          if (!written) {
+            results.push({ name: file.name, error: "Cannot save file. Filesystem not writable." });
+            continue;
+          }
 
-        if (!written) {
-          results.push({ name: file.name, error: "Cannot save file. Filesystem not writable." });
-          continue;
+          url = `/uploads/${filename}`;
         }
 
-        url = `/uploads/${filename}`;
+        const media = await db.media.create({
+          data: {
+            name: file.name,
+            url,
+            type,
+            mimeType: mime,
+            size: buffer.length,
+            folder, width, height,
+          },
+        });
+        results.push(media);
+      } catch {
+        if (archive) {
+          if (url) await deleteFromSupabase(url);
+          await deleteOriginal(archive);
+        }
+        results.push({ name: file.name, error: "File belum tersimpan. Silakan unggah kembali." });
       }
-
-      const media = await db.media.create({
-        data: {
-          name: displayName,
-          url,
-          type,
-          mimeType: mime,
-          size: buffer.length, // ukuran SETELAH konversi WebP (bukan file asli)
-          folder,
-          ...(convertedWidth ? { width: convertedWidth } : {}),
-          ...(convertedHeight ? { height: convertedHeight } : {}),
-        },
-      });
-      results.push(media);
     }
 
-    revalidatePublicPages();
-    return NextResponse.json({ ok: true, files: results });
-  } catch (e) {
-    console.error("Upload error:", e);
+    const ok = results.some(item => "url" in item);
+    if (ok) revalidatePublicPages();
+    return NextResponse.json({ ok, files: results });
+  } catch {
+    console.error("Media upload failed");
     return NextResponse.json({ error: "Upload failed" }, { status: 500 });
   }
 }
@@ -187,6 +204,8 @@ export async function DELETE(req: NextRequest) {
 
     if (isSupabaseStorageEnabled && isSupabaseStorageUrl(media.url)) {
       // ✅ Supabase Storage: delete from bucket
+      const original = originalName(media.url);
+      if (original) await deleteOriginal(original);
       await deleteFromSupabase(media.url);
     } else if (media.url.startsWith("http")) {
       await deleteFromOss(media.url);

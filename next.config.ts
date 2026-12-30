@@ -77,6 +77,8 @@ const nextConfig: NextConfig = {
     // "eval() is not supported in this environment" muncul di setiap halaman
     // saat `next dev`. Produksi TIDAK PERNAH menyertakan token ini (React
     // tidak memakai eval() di production build) — CSP produksi tetap ketat.
+    const storageOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL
+      ? " " + new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin : "";
     const isDev = process.env.NODE_ENV !== "production";
 
     return [
@@ -104,7 +106,7 @@ const nextConfig: NextConfig = {
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "font-src 'self' https://fonts.gstatic.com data:",
               "img-src 'self' data: https: blob:",
-              "connect-src 'self' https://vercel.live wss://vercel.live https://s3.tradingview.com wss://*.tradingview.com",
+              "connect-src 'self' https://vercel.live wss://vercel.live https://s3.tradingview.com wss://*.tradingview.com" + storageOrigin,
               "media-src 'self' https:",
               "frame-src 'self' https://s3.tradingview.com https://*.tradingview.com https://www.google.com",
               "frame-ancestors 'none'", // cegah clickjacking (iframe embed ke situs lain)

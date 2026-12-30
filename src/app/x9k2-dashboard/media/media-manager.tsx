@@ -1,5 +1,9 @@
 "use client";
 
+import { originalName } from "@/lib/photo-upload";
+import { uploadBatch } from "@/components/admin/upload-media";
+import { OptimizedImage } from "@/components/optimized-image";
+
 import { useState, useMemo, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -131,54 +135,12 @@ export function MediaManager({ data }: { data: MediaRow[] }) {
     setUploading(true);
     setUploadProgress(0);
     try {
-      const fd = new FormData();
-      const arr = Array.from(files);
-      arr.forEach((f) => fd.append("files", f));
-      fd.append("folder", folderFilter === "ALL" ? "/" : folderFilter);
-
-      // Use XHR for progress
-      await new Promise<void>((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.upload.addEventListener("progress", (e) => {
-          if (e.lengthComputable) {
-            setUploadProgress(Math.round((e.loaded / e.total) * 100));
-          }
-        });
-        xhr.addEventListener("load", () => {
-          if (xhr.status >= 200 && xhr.status < 300) {
-            try {
-              const data = JSON.parse(xhr.responseText);
-              if (data?.files) {
-                // Normalize uploaded files: convert createdAt to ISO string if needed
-                const normalized = data.files.map((f: any) => ({
-                  ...f,
-                  createdAt: f.createdAt instanceof Date ? f.createdAt.toISOString() : String(f.createdAt || new Date().toISOString()),
-                }));
-                setList((prev) => [...normalized, ...prev]);
-              }
-              resolve();
-            } catch (e) {
-              reject(e);
-            }
-          } else {
-            try {
-              const j = JSON.parse(xhr.responseText);
-              reject(new Error(j.error || "Upload gagal"));
-            } catch {
-              reject(new Error("Upload gagal"));
-            }
-          }
-        });
-        xhr.addEventListener("error", () => reject(new Error("Network error")));
-        xhr.open("POST", "/api/media");
-        xhr.send(fd);
-      });
-
-      toast.success(`${arr.length} file berhasil diupload`);
-      // Refresh from server to ensure fresh data with correct format
-      // Small delay to ensure server has fully processed the upload
-      await new Promise((r) => setTimeout(r, 300));
-      await fetchMedia();
+      const { saved, errors } = await uploadBatch(files, folderFilter === "ALL" ? "/" : folderFilter, setUploadProgress);
+      if (saved.length) {
+        toast.success(`${saved.length} file berhasil diunggah`);
+        await fetchMedia();
+      }
+      if (errors.length) toast.error(`${errors.length} gagal. ${errors[0]}`);
     } catch (e: any) {
       toast.error(e?.message || "Upload gagal");
     } finally {
@@ -255,23 +217,24 @@ export function MediaManager({ data }: { data: MediaRow[] }) {
 
   const handleBulkDelete = async () => {
     if (bulkSelected.length === 0) return;
-    let ok = 0;
+    const removed = new Set<string>();
     for (const id of bulkSelected) {
       try {
         const res = await fetch(`/api/media?id=${id}`, { method: "DELETE" });
-        if (res.ok) ok++;
+        if (res.ok) removed.add(id);
       } catch {}
     }
-    setList((prev) => prev.filter((m) => !bulkSelected.includes(m.id)));
+    setList((prev) => prev.filter((m) => !removed.has(m.id)));
     setBulkSelected([]);
     setBulkMode(false);
-    toast.success(`${ok} media dihapus`);
+    if (removed.size) toast.success(`${removed.size} media dihapus`);
+    if (removed.size < bulkSelected.length) toast.error(`${bulkSelected.length - removed.size} file gagal dihapus.`);
     router.refresh();
   };
 
   const handleCopyUrl = async (url: string) => {
     try {
-      const absolute = window.location.origin + url;
+      const absolute = new URL(url, window.location.origin).href;
       await navigator.clipboard.writeText(absolute);
       setCopied(true);
       toast.success("URL disalin");
@@ -287,20 +250,19 @@ export function MediaManager({ data }: { data: MediaRow[] }) {
     );
   };
 
-  const sizePercent = Math.min(100, (totalSize / (500 * 1024 * 1024)) * 100);
 
   return (
     <div>
       <AdminPageHeader
         title="Pustaka media"
-        description={`${list.length} file · ${formatBytes(totalSize)} total`}
+        description={`${list.length} file · ${formatBytes(totalSize)} versi web`}
         icon={FolderOpen}
         action={
           <div className="flex gap-2">
             {bulkMode && bulkSelected.length > 0 && (
               <DeleteConfirm
                 title={`Hapus ${bulkSelected.length} media?`}
-                description="File yang dipilih akan dihapus permanen."
+                description="File yang dipilih beserta arsip aslinya akan dihapus permanen."
                 onConfirm={handleBulkDelete}
                 trigger={
                   <Button variant="outline" className="rounded-xl text-red-600 hover:text-red-700 border-red-500/30">
@@ -371,16 +333,10 @@ export function MediaManager({ data }: { data: MediaRow[] }) {
           <Card className="glass rounded-2xl p-4">
             <div className="flex items-center gap-2 mb-2">
               <HardDrive className="size-4 text-muted-foreground" />
-              <p className="text-sm font-medium">Penyimpanan</p>
-            </div>
-            <div className="h-2 rounded-full bg-muted overflow-hidden mb-2">
-              <div
-                className="h-full bg-amber-500 transition-all"
-                style={{ width: `${sizePercent}%` }}
-              />
+              <p className="text-sm font-medium">Foto asli</p>
             </div>
             <p className="text-xs text-muted-foreground">
-              {formatBytes(totalSize)} dari 500 MB
+              File asli unggahan foto baru disimpan di arsip privat. Salinan web dapat diakses publik. Ukuran di daftar hanya menghitung versi web.
             </p>
           </Card>
         </div>
@@ -418,7 +374,7 @@ export function MediaManager({ data }: { data: MediaRow[] }) {
               >
                 <Upload className="size-7" />
                 <p className="text-sm font-medium">Tarik file ke sini atau klik untuk upload</p>
-                <p className="text-xs">Maks 20MB per file</p>
+                <p className="text-xs">Maksimal 20 MB per file</p>
               </button>
             )}
           </Card>
@@ -479,23 +435,10 @@ export function MediaManager({ data }: { data: MediaRow[] }) {
                     >
                       <div className="aspect-square bg-muted/30 flex items-center justify-center overflow-hidden">
                         {m.type === "IMAGE" ? (
-                          <img
-                            src={m.url}
-                            alt={m.alt || m.name}
-                            className="h-full w-full object-contain transition-transform group-hover:scale-105"
-                            loading="lazy"
-                            onError={(e) => {
-                              const target = e.currentTarget;
-                              target.style.display = "none";
-                              const parent = target.parentElement;
-                              if (parent && !parent.querySelector(".img-fallback")) {
-                                const fallback = document.createElement("div");
-                                fallback.className = "img-fallback flex flex-col items-center gap-1.5 p-3 bg-rose-500/10 text-rose-500";
-                                fallback.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg><span class="text-[10px] font-medium">File not found</span>';
-                                parent.appendChild(fallback);
-                              }
-                            }}
-                          />
+                          <div className="relative size-full">
+                            <OptimizedImage src={m.url} alt={m.alt || m.name} sizes="(max-width: 640px) 42vw, 220px"
+                              className="object-contain transition-transform group-hover:scale-105" />
+                          </div>
                         ) : m.type === "VIDEO" ? (
                           <div className={cn("flex flex-col items-center gap-1.5 p-3", TYPE_COLOR[m.type])}>
                             <Icon className="size-7" />
@@ -570,9 +513,14 @@ export function MediaManager({ data }: { data: MediaRow[] }) {
                 )}
               </div>
 
+              {selected.type === "IMAGE" && originalName(selected.url) && (
+                <Button asChild variant="outline">
+                  <a href={`/api/media/original?id=${encodeURIComponent(selected.id)}`}>Unduh foto asli</a>
+                </Button>
+              )}
               <div className="grid grid-cols-2 gap-3 text-sm">
                 <div>
-                  <p className="text-xs text-muted-foreground">Ukuran File</p>
+                  <p className="text-xs text-muted-foreground">Ukuran versi web</p>
                   <p className="font-medium">{formatBytes(selected.size)}</p>
                 </div>
                 <div>
@@ -636,7 +584,7 @@ export function MediaManager({ data }: { data: MediaRow[] }) {
               <DialogFooter className="gap-2 sm:gap-2">
                 <DeleteConfirm
                   title="Hapus media ini?"
-                  description="File akan dihapus permanen dari server."
+                  description="File beserta arsip aslinya akan dihapus permanen."
                   onConfirm={() => handleDelete(selected)}
                   trigger={
                     <Button variant="outline" className="text-red-600 hover:text-red-700">

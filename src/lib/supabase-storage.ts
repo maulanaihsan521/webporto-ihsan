@@ -27,8 +27,7 @@ export function supabasePublicUrl(key: string): string {
 
 /** True if the given URL points at this project's Supabase Storage bucket. */
 export function isSupabaseStorageUrl(url: string): boolean {
-  if (!SUPABASE_URL) return false;
-  return url.includes(`/storage/v1/object/public/${SUPABASE_BUCKET}/`);
+  return !!SUPABASE_URL && url.startsWith(supabasePublicUrl(""));
 }
 
 /**
@@ -37,27 +36,18 @@ export function isSupabaseStorageUrl(url: string): boolean {
  */
 export async function ensureBucket(): Promise<void> {
   if (!isSupabaseStorageEnabled) return;
+  const headers = { Authorization: `Bearer ${SERVICE_ROLE_KEY}`, apikey: SERVICE_ROLE_KEY };
+  const current = await fetch(`${SUPABASE_URL}/storage/v1/bucket/${SUPABASE_BUCKET}`, {
+    headers, cache: "no-store",
+  });
+  if (current.ok) return;
+  if (current.status !== 400 && current.status !== 404) throw new Error("Storage unavailable");
   const res = await fetch(`${SUPABASE_URL}/storage/v1/bucket`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${SERVICE_ROLE_KEY}`,
-      apikey: SERVICE_ROLE_KEY,
-    },
-    body: JSON.stringify({
-      id: SUPABASE_BUCKET,
-      name: SUPABASE_BUCKET,
-      public: true,
-      file_size_limit: 52428800, // 50MB
-    }),
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ id: SUPABASE_BUCKET, name: SUPABASE_BUCKET, public: true, file_size_limit: 52428800 }),
   });
-  if (!res.ok && res.status !== 409) {
-    const txt = await res.text();
-    // Bucket may already exist with a different message; only throw on real errors
-    if (!txt.includes("already exists") && !txt.includes("Duplicate")) {
-      throw new Error(`Supabase bucket create failed: ${res.status} ${txt}`);
-    }
-  }
+  if (!res.ok && res.status !== 409) throw new Error("Unable to create media bucket");
 }
 
 /**
@@ -81,7 +71,7 @@ export async function uploadToSupabase(
         Authorization: `Bearer ${SERVICE_ROLE_KEY}`,
         apikey: SERVICE_ROLE_KEY,
         "Content-Type": mimeType || "application/octet-stream",
-        "x-upsert": "true",
+        "x-upsert": "false",
       },
       body: new Uint8Array(buffer),
     },

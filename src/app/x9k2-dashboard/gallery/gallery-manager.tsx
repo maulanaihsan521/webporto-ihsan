@@ -1,5 +1,8 @@
 "use client";
 
+import { uploadMedia } from "@/components/admin/upload-media";
+import { OptimizedImage } from "@/components/optimized-image";
+
 import { useState, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -79,7 +82,7 @@ function SortableGalleryCard({ item }: { item: GalleryRow }) {
         <GripVertical className="size-4 text-muted-foreground shrink-0" />
         <div className="size-12 rounded-lg overflow-hidden bg-muted/40 flex items-center justify-center shrink-0">
           {src ? (
-            <img src={src} alt={item.title} className="size-12 object-cover" />
+            <div className="relative size-12 overflow-hidden object-cover"><OptimizedImage src={src} alt={item.title} sizes="48px" className="object-cover" /></div>
           ) : (
             <Film className="size-4 text-muted-foreground" />
           )}
@@ -190,30 +193,13 @@ export function GalleryManager({ data, categories }: GalleryManagerProps) {
     setBulkProgress({ done: 0, total: files.length });
     let successCount = 0;
     let failCount = 0;
+    let firstError = "";
 
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
       try {
-        // Step 1: Upload the file to media library
-        const fd = new FormData();
-        fd.append("files", file);
-        fd.append("folder", "/");
-        const uploadRes = await fetch("/api/media", { method: "POST", body: fd });
-        if (!uploadRes.ok) {
-          failCount++;
-          setBulkProgress({ done: i + 1, total: files.length });
-          continue;
-        }
-        const uploadData = await uploadRes.json();
-        const uploaded = uploadData?.files?.[0];
-        if (!uploaded?.url) {
-          failCount++;
-          setBulkProgress({ done: i + 1, total: files.length });
-          continue;
-        }
-
-        // Step 2: Create gallery item
-        const isVideo = file.type.startsWith("video/");
+        const uploaded = await uploadMedia(file);
+        const isVideo = uploaded.type === "VIDEO";
         const title = file.name.replace(/\.[^.]+$/, "").replace(/[_-]/g, " ");
         const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Date.now().toString(36);
         const createRes = await fetch("/api/admin/gallery", {
@@ -230,9 +216,10 @@ export function GalleryManager({ data, categories }: GalleryManagerProps) {
             featured: false,
           }),
         });
-        if (createRes.ok) successCount++;
-        else failCount++;
-      } catch {
+        if (!createRes.ok) throw new Error("Tersimpan di Media, tetapi gagal ditambahkan ke Galeri.");
+        successCount++;
+      } catch (error) {
+        firstError ||= file.name + " — " + (error instanceof Error ? error.message : "Gagal diunggah.");
         failCount++;
       }
       setBulkProgress({ done: i + 1, total: files.length });
@@ -241,11 +228,10 @@ export function GalleryManager({ data, categories }: GalleryManagerProps) {
     setBulkUploading(false);
     if (bulkFileRef.current) bulkFileRef.current.value = "";
     if (successCount > 0) {
-      toast.success(`${successCount} item berhasil diupload${failCount > 0 ? `, ${failCount} gagal` : ""}`);
+      toast.success(`${successCount} item ditambahkan ke galeri.`);
       router.refresh();
-    } else {
-      toast.error("Semua upload gagal");
     }
+    if (failCount) toast.error(`${failCount} gagal. ${firstError}`);
   };
 
   const openCreate = () => {
@@ -348,7 +334,7 @@ export function GalleryManager({ data, categories }: GalleryManagerProps) {
         render: (row) => {
           const src = row.thumbnail || (row.type === "IMAGE" ? row.url : "");
           if (src) {
-            return <img src={src} alt={row.title} className="size-12 rounded-lg object-cover border" />;
+            return <div className="relative size-12 overflow-hidden rounded-lg object-cover border"><OptimizedImage src={src} alt={row.title} sizes="48px" className="object-cover" /></div>;
           }
           return (
             <div className="size-12 rounded-lg bg-muted/40 flex items-center justify-center">

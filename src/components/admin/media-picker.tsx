@@ -1,5 +1,8 @@
 "use client";
 
+import { uploadBatch } from "@/components/admin/upload-media";
+import { OptimizedImage } from "@/components/optimized-image";
+
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Upload, ImageIcon, X, Loader2, FileText, Film, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -89,22 +92,13 @@ export function MediaPicker({
     if (!files || files.length === 0) return;
     setUploading(true);
     try {
-      const fd = new FormData();
-      for (const f of Array.from(files)) fd.append("files", f);
-      fd.append("folder", "/");
-      const res = await fetch("/api/media", { method: "POST", body: fd });
-      if (!res.ok) {
-        const j = await res.json().catch(() => ({}));
-        throw new Error(j.error || "Upload gagal");
+      const { saved, errors } = await uploadBatch(files, "/");
+      if (saved.length) {
+        toast.success(`${saved.length} file berhasil diunggah`);
+        await fetchMedia();
+        setSelected(saved[0].url);
       }
-      const data = await res.json();
-      toast.success(`${files.length} file berhasil diupload`);
-      // Refresh media list immediately to show newly uploaded files
-      await fetchMedia();
-      const first = data?.files?.[0];
-      if (first?.url) {
-        setSelected(first.url);
-      }
+      if (errors.length) toast.error(`${errors.length} gagal. ${errors[0]}`);
     } catch (e: any) {
       toast.error(e?.message || "Upload gagal");
     } finally {
@@ -235,22 +229,9 @@ export function MediaPicker({
                         >
                           <div className="aspect-square bg-muted/30 flex items-center justify-center overflow-hidden">
                             {m.type === "IMAGE" ? (
-                              <img
-                                src={m.url}
-                                alt={m.name}
-                                className="h-full w-full object-contain"
-                                loading="lazy"
-                                onError={(e) => {
-                                  e.currentTarget.style.display = "none";
-                                  const p = e.currentTarget.parentElement;
-                                  if (p && !p.querySelector(".err")) {
-                                    const d = document.createElement("div");
-                                    d.className = "err flex flex-col items-center gap-1 text-rose-500";
-                                    d.innerHTML = '<span style="font-size:10px">Error</span>';
-                                    p.appendChild(d);
-                                  }
-                                }}
-                              />
+                              <div className="relative size-full">
+                                <OptimizedImage src={m.url} alt={m.name} sizes="(max-width: 640px) 28vw, 160px" className="object-contain" />
+                              </div>
                             ) : m.type === "VIDEO" ? (
                               <div className="flex flex-col items-center gap-1 text-muted-foreground">
                                 <Film className="size-6" />
