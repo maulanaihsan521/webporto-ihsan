@@ -15,7 +15,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { SharePreview } from "@/components/admin/share-preview";
-import { sharePages } from "@/lib/share-pages";
+import { shareArtwork, sharePages } from "@/lib/share-pages";
 import { cn } from "@/lib/utils";
 import { SITE_CONFIG, SITE_URL } from "@/lib/site-config";
 import { toast } from "sonner";
@@ -302,7 +302,7 @@ export function SeoManager({ settings, blogCard, certificates }: {
             <SharePreview key={path} home={path === "/"}
               value={form[key] || ""} onChange={url => update(key, url)}
               source={cert?.imageUrl || ""}
-              fallback={cert ? undefined : path === "/blog" ? blogCard : "/uploads/share" + path + ".jpg"}
+              fallback={cert ? undefined : path === "/blog" ? blogCard : shareArtwork(path)}
               title={cert?.title || sharePages[path]?.title || form.seo_og_title || form.seo_meta_title || SITE_CONFIG.fullTitle}
               description={cert ? cert.description || cert.issuer : sharePages[path]?.description || form.seo_og_description || form.seo_meta_description || SITE_CONFIG.description}
             />

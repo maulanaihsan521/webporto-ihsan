@@ -5,22 +5,7 @@ import { getParentLogo } from "@/lib/company-logos";
 import { CompanyLogoPair } from "@/components/company-logo-pair";
 import { OptimizedImage } from "@/components/optimized-image";
 
-const pages = [
-  ["/about", "Profil"], ["/experience", "Pengalaman"], ["/education", "Pendidikan"],
-  ["/skills", "Keahlian"], ["/certificates", "Sertifikat"],
-];
-
-export function ProfileNav({ active }: { active: string }) {
-  return (
-    <nav aria-label="Profil dan perjalanan" className="profile-nav">
-      {pages.map(([path, label]) => (
-        <Link key={path} href={path} prefetch={false} aria-current={path === active ? "page" : undefined}>
-          {label}
-        </Link>
-      ))}
-    </nav>
-  );
-}
+export { ProfileNav } from "./profile-nav";
 
 export function NextStep({ title, href, label, secondary }: {
   title: string;

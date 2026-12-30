@@ -1,7 +1,7 @@
 export const sharePages: Record<string, { title: string; description: string }> = {
   "/about": {
-    "title": "Tentang aku",
-    "description": "Kenali Maulana Ihsan Rohim, caraku bekerja, dan bagaimana aku memadukan website, fotografi, video, dan pemasaran digital."
+    "title": "Tentang Ihsan",
+    "description": "Kenali Maulana Ihsan Rohim, kreator digital di bidang website, fotografi, video, dan strategi konten."
   },
   "/blog": {
     "title": "Blog",
@@ -68,3 +68,7 @@ export const sharePages: Record<string, { title: string; description: string }> 
     "description": "Baca pengalaman orang yang pernah bekerja sama denganku dan pendapat mereka tentang proses serta hasilnya."
   }
 };
+
+export function shareArtwork(path: string) {
+  return path === "/about" ? "/uploads/share/about-formal.jpg" : "/uploads/share" + path + ".jpg";
+}

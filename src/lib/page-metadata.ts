@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { db } from "./db";
 import { getSettings } from "./settings";
 import { ogImageFor, OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH } from "./og-image";
-import { sharePages } from "./share-pages";
+import { shareArtwork, sharePages } from "./share-pages";
 import { SITE_CONFIG } from "./site-config";
 
 export async function latestBlogCard() {
@@ -19,7 +19,7 @@ export async function pageMetadata(path: string): Promise<Metadata> {
   const { title, description } = sharePages[path];
   const custom = (await getSettings())["seo_card" + path];
   const image = custom ? ogImageFor(custom) : path === "/blog"
-    ? await latestBlogCard() : "/uploads/share" + path + ".jpg";
+    ? await latestBlogCard() : shareArtwork(path);
   return {
     title: { absolute: title + " | " + SITE_CONFIG.name },
     description,

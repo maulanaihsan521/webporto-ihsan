@@ -1,13 +1,15 @@
 import Link from "next/link";
-import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Download, Github, Linkedin, Instagram } from "lucide-react";
 import { getBaseUrl } from "@/lib/server-site-config";
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { SITE_URL, SITE_CONFIG } from "@/lib/site-config";
-import { filterValidSocials } from "@/lib/social-utils";
+import { Button } from "@/components/ui/button";
+import { filterValidSocials, isValidSocialUrl } from "@/lib/social-utils";
 import { safeJsonLd } from "@/lib/utils";
 import { pageMetadata } from "@/lib/page-metadata";
-import { BehindTheScenes } from "@/components/behind-the-scenes";
+import Image from "next/image";
+import formalPortrait from "@/assets/ihsan-formal.webp";
 import { ProfileNav, Period, NextStep } from "@/components/profile-sections";
 
 export const generateMetadata = () => pageMetadata("/about");
@@ -41,7 +43,14 @@ export default async function AboutPage() {
     : [];
 
 
-  const ownerPhoto = settings.owner_photo || "";
+  const configuredCV = settings.owner_cv?.trim();
+  const cv = configuredCV && /^(https:\/\/|\/(?!\/))/i.test(configuredCV)
+    ? configuredCV : "/uploads/cv-maulana-ihsan-rohim.pdf";
+  const profiles = [
+    { label: "GitHub", icon: Github, href: settings.social_github },
+    { label: "LinkedIn", icon: Linkedin, href: settings.social_linkedin },
+    { label: "Instagram", icon: Instagram, href: settings.social_instagram },
+  ].filter(({ href }) => isValidSocialUrl(href));
 
   // ===== JSON-LD ProfilePage + Person — entity SEO (selalu dengan About page) =====
   const baseUrl = await getBaseUrl();
@@ -69,7 +78,7 @@ export default async function AboutPage() {
       jobTitle: professionParts.join(", "),
       ...(settings.owner_email ? { email: settings.owner_email } : {}),
       ...(settings.owner_phone ? { telephone: settings.owner_phone } : {}),
-      ...(ownerPhoto ? { image: ownerPhoto } : {}),
+      image: new URL(formalPortrait.src, baseUrl).href,
       ...(settings.owner_location
         ? {
             address: {
@@ -106,16 +115,36 @@ export default async function AboutPage() {
       <div className="section-pad profile-page">
         <ProfileNav active="/about" />
         <section className="bio-heading">
-          <BehindTheScenes profile />
+          <div className="bio-portrait">
+            <Image
+              src={formalPortrait}
+              alt={`${ownerName} mengenakan jas hitam dan dasi`}
+              fill
+              preload
+              quality={90}
+              sizes="(max-width: 740px) 232px, (max-width: 1040px) 37vw, 380px"
+            />
+          </div>
           <div>
             {settings.owner_location && <div className="intro-name mb-4">{settings.owner_location}</div>}
             <h1>Tentang <em>{ownerName.split(" ").includes("Ihsan") ? "Ihsan" : ownerName.split(" ")[0]}</em></h1>
-            <p>Aku {ownerName}. Di balik kamera, aku suka menangkap momen yang sering terlewat. Di depan laptop, aku merangkai foto, video, dan kode menjadi website yang mudah digunakan.</p>
-            <p>Bekal multimedia dan Sistem Informasi membantuku mengerjakan satu proyek dari dua sisi. Aku memikirkan apa yang ingin dilihat orang, lalu bagaimana mereka bisa menemukan dan memesan produk dengan mudah.</p>
-            <div className="flex flex-wrap gap-x-6 mt-4">
-              <Link prefetch={false} href="/portfolio" className="text-link">Lihat karyaku <ArrowUpRight /></Link>
-              <Link prefetch={false} href="/services" className="text-link">Cara aku bisa membantu <ArrowUpRight /></Link>
+            <p>Aku {ownerName}. Aku membuat website, foto, dan video untuk bisnis.</p>
+            <p>Aku memadukan multimedia dan Sistem Informasi untuk merancang strategi konten digital.</p>
+            <div className="bio-actions">
+              <Button asChild><Link prefetch={false} href="/portfolio">Lihat karya <ArrowUpRight /></Link></Button>
+              <Button asChild variant="outline">
+                <a href={cv} target="_blank" rel="noopener noreferrer" download>Unduh CV <Download /></a>
+              </Button>
             </div>
+            {profiles.length > 0 && (
+              <div className="bio-socials">
+                {profiles.map(({ label, href, icon: Icon }) => (
+                  <a key={label} href={href} aria-label={label} target="_blank" rel="noopener noreferrer">
+                    <Icon size={19} aria-hidden />
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
         </section>
 
@@ -168,7 +197,7 @@ export default async function AboutPage() {
             ))}
           </div>
         </section>
-        <NextStep title="Mau bekerja sama?" href="/contact" label="Ceritakan idemu" secondary={["/contact?topik=cv#pesan", "Minta CV"]} />
+        <NextStep title="Mau bekerja sama?" href="/contact" label="Ceritakan idemu" secondary={["/services", "Lihat layanan"]} />
       </div>
     </div>
   );

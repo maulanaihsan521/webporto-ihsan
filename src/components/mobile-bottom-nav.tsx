@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, User, Briefcase, Image as ImageIcon, FileText } from "lucide-react";
@@ -17,9 +18,28 @@ const NAV_ITEMS = [
 
 export function MobileBottomNav() {
   const pathname = usePathname();
+  const dock = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const nav = dock.current;
+    if (!nav || pathname !== "/about") return;
+    let last = window.scrollY;
+    const update = () => {
+      const y = Math.max(0, window.scrollY);
+      if (y > 64 && Math.abs(y - last) < 9) return;
+      nav.toggleAttribute("data-collapsed", y > 64 && y > last);
+      last = y;
+    };
+    window.addEventListener("scroll", update, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", update);
+      nav.removeAttribute("data-collapsed");
+    };
+  }, [pathname]);
 
   return (
     <nav
+      ref={dock}
       className="mobile-dock fixed z-40 lg:hidden"
       aria-label="Navigasi utama"
     >
