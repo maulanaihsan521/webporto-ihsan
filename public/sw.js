@@ -12,7 +12,7 @@
  * Updated: 2026-08-04 (post re-test — added SRI verification)
  */
 
-const CACHE_VERSION = "v7-studio-2026-12-30";
+const CACHE_VERSION = "v8-ihsan-g2";
 const CACHE_NAME = `maulana-portfolio-${CACHE_VERSION}`;
 
 // Static assets dengan integrity hash (SHA-256)
@@ -24,8 +24,8 @@ const STATIC_ASSETS = [
     integrity: null, // null = tidak verify hash (untuk halaman dinamis)
   },
   {
-    url: "/logo.svg",
-    // Hash bisa di-set manual setelah generate: shasum -a 256 public/logo.svg
+    url: "/favicon.svg",
+    // Hash bisa di-set manual setelah generate: shasum -a 256 public/favicon.svg
     integrity: null,
   },
   {

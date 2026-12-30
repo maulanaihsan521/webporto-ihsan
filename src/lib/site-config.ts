@@ -36,7 +36,7 @@ export const SITE_CONFIG = {
   fullTitle: "Maulana Ihsan Rohim | Website, foto, dan video",
   description: "Karya Maulana Ihsan Rohim dalam pengembangan website, fotografi, produksi video, dan pemasaran digital.",
   /** Default OG image — must be an absolute URL for some crawlers */
-  ogImage: `${SITE_URL}/uploads/ihsan-portfolio.jpg`,
+  ogImage: `${SITE_URL}/uploads/ihsan-g2.jpg`,
   locale: "id_ID",
   author: "Maulana Ihsan Rohim",
   twitter: "@maulanaihsan",

@@ -95,17 +95,12 @@ export async function generateMetadata(): Promise<Metadata> {
     creator: SITE_CONFIG.author,
     publisher: SITE_CONFIG.author,
     icons: {
-      // FIX 2026-09-11: favicon lama = JPEG ber-ekstensi .png (content-type
-      // mismatch) + huruf hanya 62% lebar frame. Regenerasi via
-      // scripts/fix-favicon.mjs: PNG asli, huruf 83% lebar, file per-ukuran
-      // nyata (lihat public/apple-touch-icon.png, icon-192/512.png).
       icon: [
-        { url: "/logo-mi.png", type: "image/png", sizes: "768x768" },
-        { url: "/icon-512.png", type: "image/png", sizes: "512x512" },
-        { url: "/icon-192.png", type: "image/png", sizes: "192x192" },
+        { url: "/favicon.ico?v=g2", sizes: "16x16 32x32 48x48", type: "image/x-icon" },
+        { url: "/favicon.svg", sizes: "any", type: "image/svg+xml" },
       ],
       apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
-      shortcut: "/favicon.ico",
+      shortcut: "/favicon.ico?v=g2",
     },
     manifest: "/manifest.json",
     appleWebApp: {

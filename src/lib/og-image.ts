@@ -1,7 +1,7 @@
 import { portraitSource } from "./portrait";
 
 // Pre-sized JPEG for static pages. Keep custom artwork on the image proxy.
-export const DEFAULT_OG_IMAGE = "/uploads/ihsan-portfolio.jpg";
+export const DEFAULT_OG_IMAGE = "/uploads/ihsan-g2.jpg";
 export const DEFAULT_OG_IMAGE_URL = DEFAULT_OG_IMAGE;
 export const OG_IMAGE_WIDTH = 1200;
 export const OG_IMAGE_HEIGHT = 630;
@@ -71,7 +71,7 @@ export function absoluteOgImage(src: string | null | undefined, baseUrl: string)
  */
 export function adminOgImageFor(value: string | null | undefined, runtimeOrigin: string): string {
   const v = (value ?? "").trim();
-  if (!v || portraitSource(v) === "/ihsan-cutout.webp" || v.split(/[?#]/)[0].endsWith("/brand/ihsan-portfolio-v1.jpg")) {
+  if (!v || v.split(/[?#]/)[0].endsWith("/uploads/ihsan-portfolio.jpg") || portraitSource(v) === "/ihsan-cutout.webp" || v.split(/[?#]/)[0].endsWith("/brand/ihsan-portfolio-v1.jpg")) {
     return DEFAULT_OG_IMAGE_URL;
   }
   if (v.startsWith("/")) return ogImageFor(v);

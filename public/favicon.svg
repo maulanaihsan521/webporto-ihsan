@@ -1,0 +1,1 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 32 32"><style>svg{--ink:#101526;--blue:#204ae1}@media(prefers-color-scheme:dark){svg{--ink:#f7f8ff;--blue:#7396ff}}</style><path fill="var(--ink)" d="M0 30V3H5.8L16 14L22 7.5V18L16 24.5L8 16V26Z"/><g fill="var(--blue)"><path d="M24 15L32 11V26L24 30Z"/><circle cx="28" cy="5.6" r="4"/></g></svg>

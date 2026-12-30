@@ -158,6 +158,6 @@ export const config = {
      * Note: google*.html sudah dihapus dari public/ di iterasi sebelumnya,
      * pattern exclusion dihapus juga untuk consistency.
      */
-    "/((?!_next/static|_next/image|favicon.ico|logo.svg|logo-mi.png|apple-touch-icon.png|icon-192.png|icon-512.png|manifest.json|sw.js|uploads).*)",
+    "/((?!_next/static|_next/image|favicon.ico|favicon.svg|logo.svg|logo-mi.png|apple-touch-icon.png|icon-192.png|icon-512.png|manifest.json|sw.js|uploads).*)",
   ],
 };
