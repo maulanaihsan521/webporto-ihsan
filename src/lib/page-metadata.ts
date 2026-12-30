@@ -1,28 +1,37 @@
 import type { Metadata } from "next";
-import { DEFAULT_OG_IMAGE_URL, OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH } from "./og-image";
+import { db } from "./db";
+import { getSettings } from "./settings";
+import { ogImageFor, OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH } from "./og-image";
+import { sharePages } from "./share-pages";
 import { SITE_CONFIG } from "./site-config";
 
-/** Public landing pages share a cover. Detail pages keep their own artwork. */
-export function pageMetadata(path: string, heading: string, description: string): Metadata {
-  const title = `${heading} | ${SITE_CONFIG.name}`;
+export async function latestBlogCard() {
+  const post = await db.post.findFirst({
+    where: { published: true },
+    orderBy: { publishedAt: "desc" },
+    select: { coverImage: true, ogImage: true },
+  }).catch(() => null);
+  const url = ogImageFor(post?.coverImage || post?.ogImage);
+  return url.startsWith("/api/og-image?") ? url + "&layout=blog" : "/uploads/share/blog.jpg";
+}
+
+export async function pageMetadata(path: string): Promise<Metadata> {
+  const { title, description } = sharePages[path];
+  const custom = (await getSettings())["seo_card" + path];
+  const image = custom ? ogImageFor(custom) : path === "/blog"
+    ? await latestBlogCard() : "/uploads/share" + path + ".jpg";
   return {
-    title: { absolute: title },
+    title: { absolute: title + " | " + SITE_CONFIG.name },
     description,
     alternates: { canonical: path },
+    ...(["/search", "/sitemap"].includes(path) && { robots: { index: false, follow: true } }),
     openGraph: {
-      title,
-      description,
-      url: path,
+      title, description, url: path,
       type: path === "/about" ? "profile" : "website",
       siteName: SITE_CONFIG.name,
       locale: SITE_CONFIG.locale,
-      images: [{
-        url: DEFAULT_OG_IMAGE_URL,
-        width: OG_IMAGE_WIDTH,
-        height: OG_IMAGE_HEIGHT,
-        alt: `Portofolio ${SITE_CONFIG.name}`,
-      }],
+      images: [{ url: image, width: OG_IMAGE_WIDTH, height: OG_IMAGE_HEIGHT, alt: title }],
     },
-    twitter: { card: "summary_large_image", title, description, images: [DEFAULT_OG_IMAGE_URL] },
+    twitter: { card: "summary_large_image", title, description, images: [image] },
   };
 }

@@ -5,11 +5,7 @@ import { stripHtml, safeJsonLd } from "@/lib/utils";
 import { FaqExplorer, type FaqItem } from "./faq-explorer";
 import { pageMetadata } from "@/lib/page-metadata";
 
-export const metadata = pageMetadata(
-  "/faq",
-  "Pertanyaan umum",
-  "Temukan jawaban tentang layanan dan cara bekerja sama denganku sebelum memulai proyekmu.",
-);
+export const generateMetadata = () => pageMetadata("/faq");
 
 // URL halaman — SELALU domain produksi (Task 14); host request hanya dipakai
 // saat dev lokal. Anti host-spoofing: host apa pun tak masuk URL publik.

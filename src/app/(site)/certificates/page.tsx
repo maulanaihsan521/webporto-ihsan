@@ -6,11 +6,7 @@ import { safeJsonLd } from "@/lib/utils";
 import { CertFilter } from "./cert-filter";
 import type { CertificateItem, CertificateCategoryItem } from "./certificate-card";
 
-export const metadata = pageMetadata(
-  "/certificates",
-  "Sertifikat dan pelatihan",
-  "Lihat pelatihan dan sertifikat Maulana Ihsan Rohim beserta penerbit, tanggal, dan informasi verifikasi yang tersedia.",
-);
+export const generateMetadata = () => pageMetadata("/certificates");
 
 export default async function CertificatesPage() {
   const [certificates, categories] = await Promise.all([

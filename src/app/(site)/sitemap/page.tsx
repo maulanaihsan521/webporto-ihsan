@@ -1,14 +1,10 @@
+import { pageMetadata } from "@/lib/page-metadata";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { getSettings, isMarketEnabled } from "@/lib/settings";
 import { siteDirectory } from "@/lib/site-directory";
 
-export const metadata = {
-  title: { absolute: "Peta situs | Maulana Ihsan Rohim" },
-  description: "Jelajahi profil, portofolio, tulisan, dan layanan Maulana Ihsan Rohim.",
-  alternates: { canonical: "/sitemap" },
-  robots: { index: false, follow: true },
-};
+export const generateMetadata = () => pageMetadata("/sitemap");
 
 export default async function SitemapPage() {
   const groups = siteDirectory(isMarketEnabled(await getSettings()));

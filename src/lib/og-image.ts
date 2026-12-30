@@ -1,3 +1,4 @@
+import { SITE_URL } from "./site-config";
 import { portraitSource } from "./portrait";
 
 // Pre-sized JPEG for static pages. Keep custom artwork on the image proxy.
@@ -8,12 +9,24 @@ export const OG_IMAGE_HEIGHT = 630;
 
 const SUPABASE_HOST_SUFFIXES = [".supabase.co", ".supabase.in"];
 
-/**
- * Bentuk URL proxy untuk path aset lokal (di bawah /uploads).
- * Proxy membaca file, resize 1200x630, dan menyajikan JPEG < 300KB.
- */
-function localOgProxyPath(path: string): string {
-  return `/api/og-image?p=${encodeURIComponent(path)}`;
+// Named crops shared by the editor and the JPEG renderer.
+export const positions = {
+  contain: "Utuh", centre: "Tengah", north: "Atas", south: "Bawah",
+  west: "Kiri", east: "Kanan", attention: "Otomatis",
+};
+
+export function splitFrame(value: string) {
+  // Store the crop on the OG override only. Never change the source asset.
+  const [src, frame] = value.split("#og=");
+  return { src, frame: Object.hasOwn(positions, frame) ? frame : "contain" };
+}
+
+export function shareTitle(value: string) {
+  const clean = value.replace(/\s+/g, " ").trim().replace(/ (?:—|\|) (?:Maulana Ihsan Rohim|Portfolio|Blog|Sertifikat)$/i, "");
+  if (clean.length <= 65) return clean;
+  const short = clean.split(/ — |: /)[0];
+  if (short.length >= 20 && short.length <= 65) return short;
+  return clean.slice(0, 65).replace(/\s+\S*$/, "").trimEnd() + "…";
 }
 
 /**
@@ -28,19 +41,21 @@ function localOgProxyPath(path: string): string {
  * - URL http(s) lain → apa adanya (mis. CDN eksternal milik sendiri)
  */
 export function ogImageFor(src?: string | null): string {
-  const value = (src ?? "").trim();
+  const {src: value, frame} = splitFrame((src ?? "").trim());
   if (!value || value === DEFAULT_OG_IMAGE) return DEFAULT_OG_IMAGE_URL;
-  // Guard anti proxy ganda: nilai yang sudah berupa path proxy relatif
-  // (mis. tersimpan di DB oleh admin) tidak di-proxy ulang — kalau tidak,
-  // proxy mem-fetch dirinya sendiri dan mengonversi gambar dua kali.
-  if (value.startsWith("/api/og-image")) return value;
-  if (value.startsWith("/")) return localOgProxyPath(value);
+  if (value.startsWith("/api/og-image?")) return value;
   try {
-    const u = new URL(value);
-    if (SUPABASE_HOST_SUFFIXES.some((s) => u.hostname.endsWith(s))) {
-      return `/api/og-image?u=${encodeURIComponent(value)}`;
+    const url = new URL(value, SITE_URL);
+    if (url.protocol !== "https:") return DEFAULT_OG_IMAGE_URL;
+    const params = new URLSearchParams({ fit: frame });
+    if (url.origin === SITE_URL && url.pathname.startsWith("/uploads/")) {
+      params.set("p", url.pathname);
+    } else if (SUPABASE_HOST_SUFFIXES.some(s => url.hostname.endsWith(s))) {
+      params.set("u", url.href);
+    } else {
+      return value.startsWith("https://") ? value : DEFAULT_OG_IMAGE_URL;
     }
-    return value;
+    return "/api/og-image?" + params;
   } catch {
     return DEFAULT_OG_IMAGE_URL;
   }
@@ -80,7 +95,7 @@ export function adminOgImageFor(value: string | null | undefined, runtimeOrigin:
     if (u.pathname.startsWith("/uploads/") && u.origin !== runtimeOrigin) {
       // Aset situs sendiri tapi dihosting di domain lain → pakai path relatif
       // (lalu lewat proxy konversi via ogImageFor)
-      return ogImageFor(u.pathname);
+      return ogImageFor(u.pathname + u.hash);
     }
     return ogImageFor(v);
   } catch {

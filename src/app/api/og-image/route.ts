@@ -1,4 +1,4 @@
-import { DEFAULT_OG_IMAGE as DEFAULT_OG_ASSET } from "@/lib/og-image";
+import { positions, DEFAULT_OG_IMAGE as DEFAULT_OG_ASSET } from "@/lib/og-image";
 import { NextRequest, NextResponse } from "next/server";
 import sharp from "sharp";
 import { promises as fsp } from "fs";
@@ -31,8 +31,7 @@ import path from "path";
  * - Gagal apa pun → gunakan JPEG bawaan situs
  *   (crawler tetap dapat gambar).
  *
- * CACHE: immutable 30 hari (browser) + 1 tahun (CDN) — URL mengandung param
- * `u`/`p` yang unik per sumber gambar, aman di-cache lintas halaman.
+ * Cache successful public cards for a day on the CDN. Never cache a fallback.
  */
 
 export const runtime = "nodejs";
@@ -92,6 +91,7 @@ async function fetchRemote(src: URL): Promise<Buffer | null> {
       signal: AbortSignal.timeout(8000),
       headers: { "user-agent": "og-image-proxy/1.0" },
       cache: "no-store",
+      redirect: "error",
     });
     if (!upstream.ok) return null;
     const buf = Buffer.from(await upstream.arrayBuffer());
@@ -108,6 +108,7 @@ async function fetchRemote(src: URL): Promise<Buffer | null> {
  * tidak tersedia).
  */
 async function fetchLocal(p: string, req: NextRequest): Promise<Buffer | null> {
+  if (!LOCAL_PATH_RE.test(p) || p.split("/").some(part => part === ".." || part === ".")) return null;
   const viaFs = await readLocalAsset(p);
   if (viaFs) return viaFs;
   try {
@@ -120,13 +121,16 @@ async function fetchLocal(p: string, req: NextRequest): Promise<Buffer | null> {
 }
 
 /** Konversi buffer apa pun → JPEG 1200x630 < 300KB (kompres adaptif). */
-async function toOgJpeg(buf: Buffer): Promise<Buffer | null> {
+async function toOgJpeg(buf: Buffer, frame: string): Promise<Buffer | null> {
   if (buf.byteLength === 0 || buf.byteLength > MAX_INPUT_BYTES) return null;
   try {
     for (const q of [78, 62, 48, 38]) {
       const out = await sharp(buf)
         .rotate() // hormati EXIF orientasi
-        .resize(1200, 630, { fit: "cover", position: "attention" })
+        .resize(1200, 630, frame === "contain"
+          ? { fit: "contain", background: "#eef2fa" }
+          : { fit: "cover", position: frame })
+        .flatten({ background: "#eef2fa" })
         .jpeg({ quality: q, mozjpeg: true, chromaSubsampling: "4:2:0" })
         .toBuffer();
       if (out.byteLength <= TARGET_BYTES) return out;
@@ -137,14 +141,15 @@ async function toOgJpeg(buf: Buffer): Promise<Buffer | null> {
   }
 }
 
-function jpegResponse(out: Buffer): NextResponse {
+function jpegResponse(out: Buffer, fallback = false): NextResponse {
   // Uint8Array view — Buffer tidak diterima BodyInit Next 16 types.
   return new NextResponse(new Uint8Array(out), {
     status: 200,
     headers: {
       "content-type": "image/jpeg",
       "content-length": String(out.byteLength),
-      "cache-control": "public, max-age=2592000, s-maxage=31536000, immutable",
+      "x-og-fallback": fallback ? "1" : "0",
+      "cache-control": fallback ? "no-store" : "public, max-age=3600, s-maxage=86400, stale-while-revalidate=3600",
     },
   });
 }
@@ -172,14 +177,26 @@ export async function GET(req: NextRequest) {
 
   // Konversi sumber utama; bila gagal → konversi default situs → 302.
   if (source) {
-    const out = await toOgJpeg(source);
+    const fit = req.nextUrl.searchParams.get("fit") || "contain";
+    if (req.nextUrl.searchParams.get("layout") === "blog") {
+      try {
+        const base = await fetchLocal("/uploads/share/blog.jpg", req);
+        if (!base) throw new Error("Missing blog template");
+        const cover = await sharp(source).rotate().resize(540, 284, {fit:"contain", background:"#eef2fa"}).png().toBuffer();
+        const card = await sharp(base).composite([
+          {input: Buffer.from('<svg width="530" height="540"><rect width="530" height="540" fill="#fafaf8"/></svg>'), left: 625, top: 45},
+          {input: cover, left: 605, top: 173},
+        ]).jpeg({quality:88, mozjpeg:true}).toBuffer();
+        if (card.length <= TARGET_BYTES) return jpegResponse(card);
+      } catch { /* Use ordinary preview below. */ }
+    }
+    const out = await toOgJpeg(source, Object.hasOwn(positions, fit) ? fit : "contain");
     if (out) return jpegResponse(out);
   }
 
   const fallbackBuf = await fetchLocal(DEFAULT_OG_ASSET, req);
   if (fallbackBuf) {
-    const out = await toOgJpeg(fallbackBuf);
-    if (out) return jpegResponse(out);
+    return jpegResponse(fallbackBuf, true);
   }
   return redirectFallback(req);
 }

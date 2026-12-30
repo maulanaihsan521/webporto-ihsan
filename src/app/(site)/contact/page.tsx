@@ -10,11 +10,7 @@ import { Mail, Phone, MapPin, MessageSquare, ArrowUpRight, ChevronDown, Github, 
 import { isValidSocialUrl } from "@/lib/social-utils";
 import { ContactForm } from "./contact-form";
 
-export const metadata = pageMetadata(
-  "/contact",
-  "Kontak",
-  "Ceritakan ide atau kebutuhan proyekmu, diskusikan rencana kerja sama, atau minta CV Maulana Ihsan Rohim.",
-);
+export const generateMetadata = () => pageMetadata("/contact");
 
 export default async function ContactPage() {
   const [settings, faqs] = await Promise.all([

@@ -6,11 +6,7 @@ import { safeJsonLd } from "@/lib/utils";
 import { pageMetadata } from "@/lib/page-metadata";
 import { NextStep, ProfileNav, TimelineEntry } from "@/components/profile-sections";
 
-export const metadata = pageMetadata(
-  "/education",
-  "Pendidikan",
-  "Perjalanan pendidikan Maulana Ihsan Rohim, dari bidang yang dipelajari hingga pengalaman selama studi.",
-);
+export const generateMetadata = () => pageMetadata("/education");
 
 export default async function EducationPage() {
   const [educations, settings] = await Promise.all([

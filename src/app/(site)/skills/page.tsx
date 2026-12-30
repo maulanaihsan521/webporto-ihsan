@@ -6,11 +6,7 @@ import { SkillFilter } from "./skill-filter";
 import { pageMetadata } from "@/lib/page-metadata";
 import { safeJsonLd } from "@/lib/utils";
 
-export const metadata = pageMetadata(
-  "/skills",
-  "Keahlian dan alat",
-  "Kenali keahlian dan alat yang kugunakan untuk membangun website, mengolah foto dan video, serta menjalankan pemasaran digital.",
-);
+export const generateMetadata = () => pageMetadata("/skills");
 
 export default async function SkillsPage() {
   const skills = await db.skill.findMany({

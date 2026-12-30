@@ -7,11 +7,7 @@ import { GalleryView,
   type GalleryItem,
   type GalleryCategoryItem } from "./gallery-view";
 
-export const metadata = pageMetadata(
-  "/gallery",
-  "Galeri foto dan video",
-  "Jelajahi foto dan video karya Maulana Ihsan Rohim. Pilih kategori dan buka setiap karya untuk melihat detailnya.",
-);
+export const generateMetadata = () => pageMetadata("/gallery");
 
 export default async function GalleryPage() {
   const [galleries, categories] = await Promise.all([

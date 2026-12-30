@@ -6,11 +6,7 @@ import { safeJsonLd } from "@/lib/utils";
 import { pageMetadata } from "@/lib/page-metadata";
 import { NextStep, ProfileNav, TimelineEntry } from "@/components/profile-sections";
 
-export const metadata = pageMetadata(
-  "/experience",
-  "Pengalaman kerja",
-  "Lihat peran, tanggung jawab, dan pengalaman kerja Maulana Ihsan Rohim di bidang kreatif dan digital.",
-);
+export const generateMetadata = () => pageMetadata("/experience");
 
 const typeLabels: Record<string, string> = {
   FULL_TIME: "Penuh waktu", PART_TIME: "Paruh waktu", CONTRACT: "Kontrak",

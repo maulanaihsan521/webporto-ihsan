@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/dialog";
 import { DataTable, type Column } from "@/components/admin/data-table";
 import { AdminPageHeader } from "@/components/admin/page-header";
+import { SharePreview } from "@/components/admin/share-preview";
 import { MediaPicker } from "@/components/admin/media-picker";
 import { DeleteConfirm } from "@/components/admin/delete-confirm";
 import {
@@ -660,11 +661,12 @@ export function PortfolioManager({ data, categories }: PortfolioManagerProps) {
               />
             </div>
             <div className="sm:col-span-2">
-              <MediaPicker
-                label="OG Image (opsional)"
+              <SharePreview
+                title={form.metaTitle || form.title}
+                description={form.metaDescription || form.excerpt}
                 value={form.ogImage}
+                source={form.banner || form.thumbnail}
                 onChange={(url) => updateField("ogImage", url)}
-                accept="image"
               />
             </div>
           </div>

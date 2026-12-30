@@ -6,9 +6,10 @@ import { ArrowLeft, ArrowUpRight, Download, FileText } from "lucide-react";
 import { db } from "@/lib/db";
 
 import { getBaseUrl } from "@/lib/server-site-config";
-import { ogImageFor, OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT } from "@/lib/og-image";
+import { shareTitle, ogImageFor, OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT } from "@/lib/og-image";
 import { OptimizedImage } from "@/components/optimized-image";
 import { NextStep } from "@/components/profile-sections";
+import { getSettings } from "@/lib/settings";
 import { CertificateCard } from "../certificate-card";
 import { ShareButtons } from "@/components/share-buttons";
 import { formatDate, stripHtml, isSafeHttpUrl, startOfJakartaDay, truncate, safeJsonLd } from "@/lib/utils";
@@ -50,7 +51,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       certificate.issueDate,
     )}.`;
   // og:image: foto sertifikat (proxy terkompresi utk WhatsApp) → default situs
-  const ogImage = ogImageFor(certificate.imageUrl);
+  const custom = (await getSettings())["seo_card/certificates/" + certificate.id];
+  const ogImage = ogImageFor(custom || certificate.imageUrl);
 
   return {
     title,
@@ -59,7 +61,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       canonical: `/certificates/${certificate.slug}`,
     },
     openGraph: {
-      title,
+      title: shareTitle(title),
       description,
       type: "article",
       url: `/certificates/${certificate.slug}`,
@@ -76,7 +78,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     },
     twitter: {
       card: "summary_large_image",
-      title,
+      title: shareTitle(title),
       description,
       images: [ogImage],
     },

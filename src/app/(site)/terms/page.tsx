@@ -1,30 +1,9 @@
+import { pageMetadata } from "@/lib/page-metadata";
 import Link from "next/link";
 import { SiteDocument } from "@/components/site-document";
 import { getSettings } from "@/lib/settings";
-import { DEFAULT_OG_IMAGE_URL } from "@/lib/og-image";
 
-export const metadata = {
-  title: { absolute: "Syarat dan ketentuan | Maulana Ihsan Rohim" },
-  description:
-    "Syarat dan Ketentuan penggunaan layanan Maulana Ihsan Rohim — aturan, hak, kewajiban, dan batasan tanggung jawab.",
-  alternates: { canonical: "/terms" },
-  openGraph: {
-    title: "Syarat dan ketentuan | Maulana Ihsan Rohim",
-    description:
-    "Syarat dan Ketentuan penggunaan layanan Maulana Ihsan Rohim — aturan, hak, kewajiban, dan batasan tanggung jawab.",
-    type: "website",
-    url: "/terms",
-    siteName: "Maulana Ihsan Rohim",
-    images: [
-      {
-        url: DEFAULT_OG_IMAGE_URL,
-        width: 1200,
-        height: 630,
-        alt: "Syarat dan ketentuan | Maulana Ihsan Rohim",
-      },
-    ],
-  },
-};
+export const generateMetadata = () => pageMetadata("/terms");
 
 const TOC = [
   { id: "pendahuluan", label: "Pendahuluan" },

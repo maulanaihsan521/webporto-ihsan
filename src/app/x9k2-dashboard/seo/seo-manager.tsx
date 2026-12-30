@@ -14,16 +14,25 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { AdminPageHeader } from "@/components/admin/page-header";
-import { MediaPicker } from "@/components/admin/media-picker";
+import { SharePreview } from "@/components/admin/share-preview";
+import { sharePages } from "@/lib/share-pages";
 import { cn } from "@/lib/utils";
-import { SITE_URL } from "@/lib/site-config";
+import { SITE_CONFIG, SITE_URL } from "@/lib/site-config";
 import { toast } from "sonner";
 
 type Settings = Record<string, string>;
 
-export function SeoManager({ settings }: { settings: Settings }) {
+type Certificate = {id: string; title: string; issuer: string; description: string | null; imageUrl: string | null};
+
+export function SeoManager({ settings, blogCard, certificates }: {
+  settings: Settings; blogCard: string; certificates: Certificate[];
+}) {
+  const [path, setPath] = useState("/");
+  const cert = certificates.find(c => path === "/certificates/" + c.id);
+  const key = path === "/" ? "seo_og_image" : "seo_card" + path;
   const router = useRouter();
   const [form, setForm] = useState<Settings>({
+    ...Object.fromEntries(Object.entries(settings).filter(([k]) => k.startsWith("seo_card/"))),
     seo_meta_title: settings.seo_meta_title || "",
     seo_meta_description: settings.seo_meta_description || "",
     seo_meta_keywords: settings.seo_meta_keywords || "",
@@ -162,12 +171,7 @@ export function SeoManager({ settings }: { settings: Settings }) {
               <h2 className="font-semibold">Open Graph</h2>
             </div>
 
-            <MediaPicker
-              label="OG Image (1200×630)"
-              value={form.seo_og_image}
-              onChange={(url) => update("seo_og_image", url)}
-              accept="image"
-            />
+            <p className="text-xs text-muted-foreground">Judul dan deskripsi beranda. Atur gambar di bagian Pratinjau tautan.</p>
 
             <div className="space-y-1.5">
               <Label htmlFor="og-title">OG Title</Label>
@@ -282,35 +286,27 @@ export function SeoManager({ settings }: { settings: Settings }) {
               <div className="size-8 rounded-lg bg-violet-500/10 flex items-center justify-center text-violet-500">
                 <ImageIcon className="size-4" />
               </div>
-              <h2 className="font-semibold">Open Graph Preview</h2>
+              <h2 className="font-semibold">Pratinjau tautan</h2>
             </div>
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="rounded-xl border overflow-hidden bg-white"
-            >
-              {form.seo_og_image ? (
-                <div className="aspect-[1.91/1] bg-muted">
-                  <img src={form.seo_og_image} alt="OG preview" className="w-full h-full object-cover" />
-                </div>
-              ) : (
-                <div className="aspect-[1.91/1] bg-amber-100 flex items-center justify-center text-amber-500">
-                  <ImageIcon className="size-10 opacity-50" />
-                </div>
-              )}
-              <div className="p-3">
-                <p className="text-[10px] text-gray-500 uppercase">{serpUrl}</p>
-                <p className="text-sm font-semibold text-gray-900 truncate mt-0.5">
-                  {form.seo_og_title || serpTitle}
-                </p>
-                <p className="text-xs text-gray-600 line-clamp-2 mt-0.5">
-                  {form.seo_og_description || serpDesc}
-                </p>
-              </div>
-            </motion.div>
-            <p className="text-[11px] text-muted-foreground">
-              Preview saat situs dibagikan di Facebook, LinkedIn, WhatsApp.
-            </p>
+            <label className="block text-sm">Halaman
+              <select value={path} onChange={e => setPath(e.target.value)}
+                className="mt-2 block w-full min-w-0 max-w-full rounded-lg border bg-background p-2">
+                <option value="/">Beranda</option>
+                {Object.entries(sharePages).map(([url, page]) =>
+                  <option key={url} value={url}>{page.title}</option>)}
+                <optgroup label="Detail sertifikat">
+                  {certificates.map(c => <option key={c.id} value={"/certificates/" + c.id}>{c.title}</option>)}
+                </optgroup>
+              </select>
+            </label>
+            <SharePreview key={path} home={path === "/"}
+              value={form[key] || ""} onChange={url => update(key, url)}
+              source={cert?.imageUrl || ""}
+              fallback={cert ? undefined : path === "/blog" ? blogCard : "/uploads/share" + path + ".jpg"}
+              title={cert?.title || sharePages[path]?.title || form.seo_og_title || form.seo_meta_title || SITE_CONFIG.fullTitle}
+              description={cert ? cert.description || cert.issuer : sharePages[path]?.description || form.seo_og_description || form.seo_meta_description || SITE_CONFIG.description}
+            />
+            <p className="text-xs text-muted-foreground">Untuk artikel dan karya, buka formulir edit konten masing-masing. Simpan untuk menerapkan perubahan.</p>
           </Card>
 
           <Card className="glass rounded-2xl p-5 space-y-3">

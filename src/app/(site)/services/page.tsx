@@ -9,11 +9,7 @@ import { safeJsonLd } from "@/lib/utils";
 import { ArrowUpRight } from "lucide-react";
 import { ServiceCard } from "@/components/service-card";
 
-export const metadata = pageMetadata(
-  "/services",
-  "Layanan",
-  "Pilih bantuan untuk websitemu, pemotretan, produksi video, atau pemasaran digital. Ceritakan kebutuhan dan rencana waktumu.",
-);
+export const generateMetadata = () => pageMetadata("/services");
 
 function buildServicesUrl(origin: string): string {
   return `${origin}/services`;

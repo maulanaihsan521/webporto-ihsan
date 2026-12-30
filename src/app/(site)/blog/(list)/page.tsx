@@ -8,11 +8,7 @@ import { BlogExplorer,
   type BlogCategoryItem,
   type BlogTagItem } from "../blog-explorer";
 
-export const metadata = pageMetadata(
-  "/blog",
-  "Blog",
-  "Catatan Maulana Ihsan Rohim tentang pengembangan website, fotografi, video, dan pemasaran digital. Temukan tulisan berdasarkan topik.",
-);
+export const generateMetadata = () => pageMetadata("/blog");
 
 // DRAFT SELALU TERSEMBUNYI DARI PUBLIK (update Task 17, request user
 // 2026-09-28: "yang di draft jangan ditampilkan ke publik"):

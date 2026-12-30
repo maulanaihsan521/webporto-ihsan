@@ -10,11 +10,7 @@ import { pageMetadata } from "@/lib/page-metadata";
 import { BehindTheScenes } from "@/components/behind-the-scenes";
 import { ProfileNav, Period, NextStep } from "@/components/profile-sections";
 
-export const metadata = pageMetadata(
-  "/about",
-  "Tentang aku",
-  "Kenali Maulana Ihsan Rohim, caraku bekerja, dan bagaimana aku memadukan website, fotografi, video, dan pemasaran digital.",
-);
+export const generateMetadata = () => pageMetadata("/about");
 
 export default async function AboutPage() {
   const [settings, experiences, educations] = await Promise.all([

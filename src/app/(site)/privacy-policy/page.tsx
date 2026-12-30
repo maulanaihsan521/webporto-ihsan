@@ -1,31 +1,10 @@
+import { pageMetadata } from "@/lib/page-metadata";
 import Link from "next/link";
 import { SiteDocument } from "@/components/site-document";
 import { CookieSettingsButton } from "@/components/cookie-consent";
 import { getSettings } from "@/lib/settings";
-import { DEFAULT_OG_IMAGE_URL } from "@/lib/og-image";
 
-export const metadata = {
-  title: { absolute: "Kebijakan privasi | Maulana Ihsan Rohim" },
-  description:
-    "Kebijakan Privasi Maulana Ihsan Rohim — bagaimana data Anda dikumpulkan, digunakan, dan dilindungi saat mengunjungi situs ini.",
-  alternates: { canonical: "/privacy-policy" },
-  openGraph: {
-    title: "Kebijakan privasi | Maulana Ihsan Rohim",
-    description:
-      "Kebijakan Privasi Maulana Ihsan Rohim — bagaimana data Anda dikumpulkan, digunakan, dan dilindungi saat mengunjungi situs ini.",
-    type: "website",
-    url: "/privacy-policy",
-    siteName: "Maulana Ihsan Rohim",
-    images: [
-      {
-        url: DEFAULT_OG_IMAGE_URL,
-        width: 1200,
-        height: 630,
-        alt: "Kebijakan privasi | Maulana Ihsan Rohim",
-      },
-    ],
-  },
-};
+export const generateMetadata = () => pageMetadata("/privacy-policy");
 
 const TOC = [
   { id: "pendahuluan", label: "Pendahuluan" },

@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { SITE_URL, SITE_CONFIG } from "@/lib/site-config";
 import { getBaseUrl } from "@/lib/server-site-config";
-import { ogImageFor, absoluteOgImage, OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT } from "@/lib/og-image";
+import { shareTitle, ogImageFor, absoluteOgImage, OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT } from "@/lib/og-image";
 import { NextStep } from "@/components/profile-sections";
 import { ViewCounter } from "@/components/view-counter";
 import { ReadingProgress } from "@/components/reading-progress";
@@ -76,18 +76,18 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   // suffix brand karena root layout menerapkan template "%s | <site name>"
   // (mis. metaTitle "... — Maulana Ihsan Rohim" + template → nama muncul 2x).
   const fallbackTitle = `${post.title} — Blog`;
-  const title = post.metaTitle ?? fallbackTitle;
+  const title = post.metaTitle || fallbackTitle;
   // Deskripsi satu baris rapi (excerpt bisa mengandung newline → meta tag
   // terpecah multi-baris di HTML, jelek di snippet share).
   const description = (
-    post.metaDescription ?? post.excerpt ?? truncate(stripHtml(post.content), 160)
+    post.metaDescription || post.excerpt || truncate(stripHtml(post.content), 160)
   )
     .replace(/\s+/g, " ")
     .trim();
   // og:image: ogImage/cover (proxy terkompresi utk WhatsApp) → default situs.
   // RELATIVE path → di-resolve metadataBase (domain runtime, bukan domain lama
   // dari env build-time yang menjawab redirect 308).
-  const ogImage = ogImageFor(post.ogImage ?? post.coverImage);
+  const ogImage = ogImageFor(post.ogImage || post.coverImage);
   const canonical = post.canonical ?? `/blog/${post.slug}`;
 
   return {
@@ -98,7 +98,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       ? post.metaKeywords.split(",").map((k) => k.trim()).filter(Boolean)
       : undefined,
     openGraph: {
-      title,
+      title: shareTitle(title),
       description,
       type: "article",
       url: canonical,
@@ -120,7 +120,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     twitter: {
       // Kartu besar selalu tersedia — ogImage kini selalu terisi (default/proxy)
       card: "summary_large_image",
-      title,
+      title: shareTitle(title),
       description,
       images: [ogImage],
     },

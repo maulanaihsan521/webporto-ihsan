@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { SITE_URL } from "@/lib/site-config";
 import { getBaseUrl } from "@/lib/server-site-config";
-import { ogImageFor, absoluteOgImage, OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT } from "@/lib/og-image";
+import { shareTitle, ogImageFor, absoluteOgImage, OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT } from "@/lib/og-image";
 import { NextStep } from "@/components/profile-sections";
 import { OptimizedImage } from "@/components/optimized-image";
 import { ViewCounter } from "@/components/view-counter";
@@ -65,7 +65,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     description,
     openGraph: {
       type: "article",
-      title,
+      title: shareTitle(title),
       description,
       url: `/portfolio/${portfolio.slug}`,
       siteName: "Maulana Ihsan Rohim",
@@ -82,7 +82,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     },
     twitter: {
       card: "summary_large_image",
-      title,
+      title: shareTitle(title),
       description,
       images: [ogImage],
     },

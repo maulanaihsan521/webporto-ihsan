@@ -7,11 +7,7 @@ import { NextStep } from "@/components/profile-sections";
 import { OptimizedImage } from "@/components/optimized-image";
 import { TestimonialCarousel, type TestimonialItem } from "./testimonial-carousel";
 
-export const metadata = pageMetadata(
-  "/testimonials",
-  "Testimoni",
-  "Baca pengalaman orang yang pernah bekerja sama denganku dan pendapat mereka tentang proses serta hasilnya.",
-);
+export const generateMetadata = () => pageMetadata("/testimonials");
 
 export default async function TestimonialsPage() {
   const testimonials = await db.testimonial.findMany({

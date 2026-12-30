@@ -172,9 +172,9 @@ const nextConfig: NextConfig = {
           },
         ],
       },
-      // Headers untuk API — no caching untuk security
+      // Only the public OG renderer sets its own cache policy.
       {
-        source: "/api/:path*",
+        source: "/api/((?!og-image$).*)",
         headers: [
           { key: "Cache-Control", value: "no-store, no-cache, must-revalidate" },
           { key: "Pragma", value: "no-cache" },

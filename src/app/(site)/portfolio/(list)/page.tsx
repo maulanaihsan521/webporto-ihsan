@@ -7,11 +7,7 @@ import { PortfolioExplorer,
   type PortfolioItem,
   type PortfolioCategoryItem } from "../portfolio-explorer";
 
-export const metadata = pageMetadata(
-  "/portfolio",
-  "Karya pilihan",
-  "Lihat proyek website, fotografi, video, dan pemasaran digital yang pernah kukerjakan. Jelajahi tiap proyek berdasarkan kategori.",
-);
+export const generateMetadata = () => pageMetadata("/portfolio");
 
 // URL halaman — SELALU domain produksi (Task 14); host request hanya dipakai
 // saat dev lokal. Anti host-spoofing: host apa pun tak masuk URL publik.

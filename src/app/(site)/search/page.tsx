@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 import Link from "next/link";
 import { ArrowUpRight, Search } from "lucide-react";
 import { db } from "@/lib/db";
@@ -5,12 +6,7 @@ import { getSettings, isMarketEnabled } from "@/lib/settings";
 import { siteDirectory } from "@/lib/site-directory";
 import { formatDate, stripHtml, truncate } from "@/lib/utils";
 
-export const metadata = {
-  title: { absolute: "Pencarian | Maulana Ihsan Rohim" },
-  description: "Cari proyek, tulisan, sertifikat, foto, dan halaman di situs Maulana Ihsan Rohim.",
-  robots: { index: false, follow: true },
-  alternates: { canonical: "/search" },
-};
+export const generateMetadata = () => pageMetadata("/search");
 
 type Group = {
   title: string;

@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 import Link from "next/link";
 import { TrendingUp,
   LineChart,
@@ -35,38 +36,8 @@ import { ChartWithSymbolPicker } from "../chart-picker";
 import { LazyMount } from "../lazy-mount";
 import { PortfolioTable, type HoldingItem } from "../portfolio-table";
 import { cn, formatDateShort, truncate, stripHtml, safeJsonLd } from "@/lib/utils";
-import { DEFAULT_OG_IMAGE_URL } from "@/lib/og-image";
 
-export const metadata = {
-  title: {
-    absolute: "Catatan pasar | Maulana Ihsan Rohim",
-  },
-  description:
-    "Grafik, kalender ekonomi, dan catatan Maulana Ihsan Rohim saat mempelajari pasar keuangan.",
-  alternates: { canonical: "/financial-market" },
-  openGraph: {
-    title: "Catatan pasar | Maulana Ihsan Rohim",
-    description:
-      "Grafik, kalender ekonomi, dan catatan Maulana Ihsan Rohim saat mempelajari pasar keuangan.",
-    type: "website",
-    url: "/financial-market",
-    siteName: "Maulana Ihsan Rohim",
-    images: [
-      {
-        url: DEFAULT_OG_IMAGE_URL,
-        width: 1200,
-        height: 630,
-        alt: "Catatan pasar | Maulana Ihsan Rohim",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Catatan pasar | Maulana Ihsan Rohim",
-    description:
-      "Grafik, kalender ekonomi, dan catatan Maulana Ihsan Rohim saat mempelajari pasar keuangan.",
-  },
-};
+export const generateMetadata = () => pageMetadata("/financial-market");
 
 // Type styling maps
 const WATCHLIST_TYPE_BADGE: Record<string, string> = {

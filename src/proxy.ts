@@ -132,7 +132,7 @@ export async function proxy(req: NextRequest) {
   response.headers.set("X-Content-Type-Options", "nosniff");
 
   // Untuk API routes, tambahkan no-cache
-  if (pathname.startsWith("/api/")) {
+  if (pathname.startsWith("/api/") && pathname !== "/api/og-image") {
     response.headers.set("Cache-Control", "no-store, no-cache, must-revalidate");
     response.headers.set("Pragma", "no-cache");
   }
