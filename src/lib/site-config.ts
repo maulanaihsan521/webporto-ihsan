@@ -14,6 +14,12 @@
  */
 export const SITE_URL = "https://portofoliomaulanaihsan.my.id";
 
+export function publicCvUrl(value?: string | null) {
+  const url = value?.trim();
+  return url && /^(https:\/\/|\/(?!\/))/i.test(url)
+    ? url : "/uploads/cv-maulana-ihsan-rohim.pdf?v=modern-executive";
+}
+
 export const SITE_CONFIG = {
   /**
    * ⚠️ PROPERTY INI HANYA UNTUK CLIENT-SIDE / BUILD-TIME.

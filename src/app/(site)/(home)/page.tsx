@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, ArrowDownRight, Download, Play, Briefcase, Quote, ChevronDown } from "lucide-react";
 import { getHomeData } from "@/lib/queries";
+import { publicCvUrl } from "@/lib/site-config";
 import { Button } from "@/components/ui/button";
 import { NewsletterForm } from "@/components/newsletter-form";
 import { formatDateShort } from "@/lib/utils";
@@ -33,7 +34,7 @@ export default async function HomePage() {
   const first = featuredPortfolios[0];
   const second = featuredPortfolios.slice(1).find(p => p.category?.id !== first?.category?.id) ?? featuredPortfolios[1];
   const selected = second ? [first, second] : featuredPortfolios;
-  const cv = settings.owner_cv?.trim();
+  const cv = publicCvUrl(settings.owner_cv);
   const owner = settings.owner_name?.trim() || "Maulana Ihsan Rohim";
   const nickname = owner.split(" ").includes("Ihsan") ? "Ihsan" : owner.split(" ")[0];
   const serviceLink = (title: string) => {
@@ -52,9 +53,7 @@ export default async function HomePage() {
             <div className="intro-actions">
               <Button asChild><Link prefetch={false} href="/portfolio">Lihat karya <ArrowDownRight /></Link></Button>
               <Button asChild variant="outline">
-                {cv && /^(https:\/\/|\/(?!\/))/i.test(cv)
-                  ? <a href={cv} target="_blank" rel="noopener noreferrer" download>Unduh CV <Download /></a>
-                  : <Link prefetch={false} href="/contact?topik=cv#pesan">Minta CV <ArrowUpRight /></Link>}
+                <a href={cv} target="_blank" rel="noopener noreferrer" download>Unduh CV <Download /></a>
               </Button>
             </div>
           </div>

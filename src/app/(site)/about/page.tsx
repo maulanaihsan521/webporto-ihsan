@@ -3,7 +3,7 @@ import { ArrowUpRight, ChevronDown, Download, Github, Linkedin, Instagram } from
 import { getBaseUrl } from "@/lib/server-site-config";
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
-import { SITE_URL, SITE_CONFIG } from "@/lib/site-config";
+import { SITE_URL, SITE_CONFIG, publicCvUrl } from "@/lib/site-config";
 import { Button } from "@/components/ui/button";
 import { filterValidSocials, isValidSocialUrl } from "@/lib/social-utils";
 import { safeJsonLd } from "@/lib/utils";
@@ -43,9 +43,7 @@ export default async function AboutPage() {
     : [];
 
 
-  const configuredCV = settings.owner_cv?.trim();
-  const cv = configuredCV && /^(https:\/\/|\/(?!\/))/i.test(configuredCV)
-    ? configuredCV : "/uploads/cv-maulana-ihsan-rohim.pdf";
+  const cv = publicCvUrl(settings.owner_cv);
   const profiles = [
     { label: "GitHub", icon: Github, href: settings.social_github },
     { label: "LinkedIn", icon: Linkedin, href: settings.social_linkedin },
