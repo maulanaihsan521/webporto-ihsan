@@ -7,6 +7,7 @@ import { NewsletterForm } from "@/components/newsletter-form";
 import { formatDateShort } from "@/lib/utils";
 import { isMarketEnabled } from "@/lib/settings";
 import { OptimizedImage } from "@/components/optimized-image";
+import { BehindTheScenes } from "@/components/behind-the-scenes";
 import { ProfilePortrait } from "@/components/profile-portrait";
 
 function ServiceImage() {
@@ -87,9 +88,7 @@ export default async function HomePage() {
 
       <section className="section-pad">
         <div className="home-about">
-          <div className="relative aspect-[2.16] rounded-3xl overflow-hidden">
-            <OptimizedImage src="/studio.webp" alt="Kamera dan laptop di meja kerja" sizes="(max-width: 740px) 91vw, (max-width: 1320px) 44vw, 570px" className="object-cover" />
-          </div>
+          <BehindTheScenes />
           <div>
             <h2>Tentang aku</h2>
             <p>Dari memotret produk sampai membuat halaman pemesanan, aku membantu pemilik usaha memperkenalkan produknya secara online.</p>

@@ -7,7 +7,7 @@ import { SITE_URL, SITE_CONFIG } from "@/lib/site-config";
 import { filterValidSocials } from "@/lib/social-utils";
 import { safeJsonLd } from "@/lib/utils";
 import { pageMetadata } from "@/lib/page-metadata";
-import { ProfilePortrait } from "@/components/profile-portrait";
+import { BehindTheScenes } from "@/components/behind-the-scenes";
 import { ProfileNav, Period, NextStep } from "@/components/profile-sections";
 
 export const metadata = pageMetadata(
@@ -110,7 +110,7 @@ export default async function AboutPage() {
       <div className="section-pad profile-page">
         <ProfileNav active="/about" />
         <section className="bio-heading">
-          <ProfilePortrait photo={ownerPhoto} name={ownerName} />
+          <BehindTheScenes profile />
           <div>
             {settings.owner_location && <div className="intro-name mb-4">{settings.owner_location}</div>}
             <h1>Tentang <em>{ownerName.split(" ").includes("Ihsan") ? "Ihsan" : ownerName.split(" ")[0]}</em></h1>

@@ -87,6 +87,19 @@
 .home-heading a { display: inline-flex; align-items: center; font-weight: 700; white-space: nowrap; min-height: 44px; }
 .home-heading svg { width: 1.2em; }
 .work-link { min-width: 0; overflow-wrap: anywhere; }
+.behind-the-scenes {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1.92;
+  border-radius: clamp(16px, 2vw, 24px);
+  background: var(--muted);
+  outline: 1px solid var(--border);
+  outline-offset: -1px;
+}
+.dark .behind-the-scenes { outline-color: rgb(255 255 255 / 16%); }
+@media (max-width: 740px) {
+  .behind-the-scenes { aspect-ratio: 1.65; }
+}
 .home-about p { margin-top: 14px; font-size: clamp(1rem, 1.6vw, 1.35rem); max-width: 44ch; line-height: 1.55; }
 .expertise { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 20px; }
 .expertise a { background: var(--accent); display: grid; justify-items: center; align-content: center; border-radius: 24px; padding: 22px 8px; font-size: clamp(16px, 1.9vw, 24px); letter-spacing: -.03em; font-weight: 700; }
