@@ -200,7 +200,7 @@ export default async function CertificateDetailPage({ params }: Params) {
         </div>
         {preview ? (
           <a href={preview} className="project-hero document-preview" target="_blank" rel="noopener noreferrer">
-            <OptimizedImage alt={`Sertifikat ${certificate.title}`} src={preview} priority className="object-contain p-3"
+            <OptimizedImage alt={`Sertifikat ${certificate.title}`} quality={90} src={preview} priority className="object-contain p-3"
               sizes="(max-width: 850px) 91vw, (max-width: 1320px) 47vw, 620px" />
             <span>Perbesar <ArrowUpRight size={16} /></span>
           </a>

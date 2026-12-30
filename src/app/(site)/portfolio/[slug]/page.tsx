@@ -237,7 +237,7 @@ export default async function PortfolioDetailPage({ params }: Params) {
         </div>
         {banner && (
           <div className="project-hero">
-            <OptimizedImage src={banner} alt={`Pratinjau ${projectName}`} priority
+            <OptimizedImage quality={90} src={banner} alt={`Pratinjau ${projectName}`} priority
               className="object-contain" sizes="(max-width: 850px) 91vw, (max-width: 1320px) 47vw, 620px" />
           </div>
         )}
@@ -276,7 +276,7 @@ export default async function PortfolioDetailPage({ params }: Params) {
               <h2>Video proyek</h2>
               <a href={portfolio.videoUrl} target="_blank" rel="noopener noreferrer"
                 className="relative aspect-video grid place-items-center bg-muted overflow-hidden rounded-2xl" aria-label="Putar video proyek">
-                {portfolio.thumbnail && <OptimizedImage src={portfolio.thumbnail} alt="" sizes="(max-width: 850px) 90vw, 760px" className="object-cover" />}
+                {portfolio.thumbnail && <OptimizedImage quality={90} src={portfolio.thumbnail} alt="" sizes="(max-width: 850px) 90vw, 760px" className="object-cover" />}
                 <PlayCircle className="relative size-14 bg-black/70 rounded-full text-white" />
               </a>
             </section>

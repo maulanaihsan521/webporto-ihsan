@@ -54,7 +54,7 @@ export function PortfolioExplorer({ portfolios, categories }: {
           <Link key={p.id} href={`/portfolio/${p.slug}`} prefetch={false} className="work-card group">
             <div className="work-cover">
               {thumb
-                ? <OptimizedImage src={thumb} alt="" priority={first} sizes="(max-width: 639px) 91vw, (max-width: 1320px) 44vw, 588px" className="object-cover transition-transform group-hover:scale-[1.035] duration-500" />
+                ? <OptimizedImage quality={85} src={thumb} alt="" priority={first} sizes="(max-width: 639px) 91vw, (max-width: 1320px) 44vw, 588px" className="object-cover transition-transform group-hover:scale-[1.035] duration-500" />
                 : <Briefcase size={42} />}
               {p.featured && <span className="cover-label">Pilihan</span>}
             </div>

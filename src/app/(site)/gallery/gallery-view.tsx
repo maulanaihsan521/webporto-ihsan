@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { Image as ImageIcon, Video as VideoIcon, LayoutGrid, Play, ChevronDown } from "lucide-react";
 import { OptimizedImage } from "@/components/optimized-image";
 import { MediaViewer } from "@/components/media-viewer";
@@ -20,6 +20,7 @@ export type GalleryItem = {
   slug: string;
   description: string | null;
   url: string;
+  ratio: number;
   type: string; // IMAGE | VIDEO
   thumbnail: string | null;
   album: string | null;
@@ -38,6 +39,20 @@ function filterMedia(items: GalleryItem[], { filter, category, album }: Filters)
     (!category || g.category?.id === category) &&
     (!album || g.album?.trim() === album),
   );
+}
+
+// Place each item in the shortest column, keeping earlier items still on "load more".
+// Coordinates are percentages of the container width, including the gutters.
+function masonry(items: GalleryItem[], columns: number, gap: number) {
+  const width = (100 - gap * (columns - 1)) / columns;
+  const heights = Array<number>(columns).fill(0);
+  const cells = items.map(({ ratio }) => {
+    const y = Math.min(...heights);
+    const column = heights.indexOf(y);
+    heights[column] = y + width / ratio + gap;
+    return { x: column * (width + gap), y };
+  });
+  return { cells, width, height: Math.max(0, Math.max(...heights) - gap) };
 }
 
 const typeOptions: { value: TypeFilter; label: string; icon: typeof ImageIcon }[] = [
@@ -102,6 +117,10 @@ export function GalleryView({
     };
   }, [galleries, categories, albums]);
 
+  const visible = matches.slice(0, limit);
+  const wide = masonry(visible, 3, 1.25);
+  const narrow = masonry(visible, 2, 2.3);
+
   function view(at: number | null) {
     setIndex(at);
     const anchor = at === null ? "" : "#media-" + encodeURIComponent(matches[at].id);
@@ -147,19 +166,26 @@ export function GalleryView({
         </p>
         {hasFilters && <button type="button" className="text-link" onClick={() => update(empty)}>Hapus filter</button>}
       </div>
-      <div className="photo-grid">
-        {matches.slice(0, limit).map((g, i) => {
+      <div className="photo-grid" style={{
+        "--wide-height": wide.height + "cqw", "--wide-width": wide.width + "%",
+        "--narrow-height": narrow.height + "cqw", "--narrow-width": narrow.width + "%",
+      } as CSSProperties}>
+        {visible.map((g, i) => {
           const video = g.type === "VIDEO";
-          const image = g.thumbnail || (!video && g.url);
-          const large = i % pageSize === 0 || i % pageSize === 7;
+          const image = video ? g.thumbnail : g.url;
           return (
             <button type="button" key={g.id} className="photo-cell group"
+              style={{
+                aspectRatio: g.ratio,
+                "--wide-x": wide.cells[i].x + "%", "--wide-y": wide.cells[i].y + "cqw",
+                "--narrow-x": narrow.cells[i].x + "%", "--narrow-y": narrow.cells[i].y + "cqw",
+              } as CSSProperties}
               onClick={() => view(i)}>
               <span className="sr-only">Buka {video ? "video" : "foto"} </span>
               {image && (
-                <OptimizedImage src={image} alt="" priority={i === 0} quality={70}
-                  sizes={large ? "(max-width: 740px) 45vw, (max-width: 1320px) 45vw, 595px" : "(max-width: 740px) 45vw, (max-width: 1320px) 22vw, 292px"}
-                  className="object-cover transition-transform duration-500 group-hover:scale-[1.035]" />
+                <OptimizedImage src={image} alt="" priority={i === 0} quality={g.featured ? 90 : 85}
+                  sizes="(max-width: 740px) 46vw, (max-width: 1320px) 31vw, 390px"
+                  className="object-contain" />
               )}
               {video && <Play className="absolute top-3 right-3 p-2 size-9 bg-black/70 rounded-full text-white" />}
               {g.featured && <span className="absolute top-3 left-3 bg-black/75 text-white px-2.5 py-1 text-xs rounded-full">Pilihan</span>}

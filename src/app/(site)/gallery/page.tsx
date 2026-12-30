@@ -27,12 +27,24 @@ export default async function GalleryPage() {
     db.category.findMany({ where: { galleries: { some: {} } } }),
   ]);
 
+  // Reserve the right amount of space before any image downloads.
+  const urls = galleries.map(g => g.type === "VIDEO" ? g.thumbnail : g.url)
+    .filter((url): url is string => !!url);
+  const dimensions = urls.length ? await db.media.findMany({
+    where: { url: { in: urls } },
+    select: { url: true, width: true, height: true },
+  }) : [];
+  const ratios = new Map(dimensions.flatMap(({ url, width, height }) =>
+    width && width > 0 && height && height > 0 ? [[url, width / height] as const] : [],
+  ));
+
   const typedGalleries: GalleryItem[] = galleries.map((g) => ({
     id: g.id,
     title: g.title,
     slug: g.slug,
     description: g.description,
     url: g.url,
+    ratio: g.type === "VIDEO" ? ratios.get(g.thumbnail ?? "") ?? 16 / 9 : ratios.get(g.url) ?? 1,
     type: g.type,
     thumbnail: g.thumbnail,
     album: g.album,

@@ -18,7 +18,7 @@ export function GalleryLightbox({ images }: { images: GalleryImage[] }) {
         {items.map((image, i) => (
           <button key={image.id} type="button" className="group relative overflow-hidden rounded-2xl bg-muted"
             onClick={() => setIndex(i)} aria-label={"Perbesar " + image.title}>
-            <OptimizedImage src={image.url} alt={image.title} sizes="(max-width: 740px) 90vw, 400px"
+            <OptimizedImage src={image.url} alt={image.title} quality={85} sizes="(max-width: 620px) 92vw, (max-width: 960px) 46vw, 410px"
               className="object-contain transition-transform duration-300 group-hover:scale-[1.03]" />
             <ZoomIn className="absolute bottom-3 right-3 bg-black/65 text-white rounded-full size-9 p-2" />
           </button>

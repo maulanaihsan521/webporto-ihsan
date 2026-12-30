@@ -45,8 +45,9 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "**.supabase.in" },
     ],
     formats: ["image/webp"],
-    deviceSizes: [360, 480, 560, 640, 750, 828, 960, 1080, 1200, 1440, 1920, 2560, 3840],
-    qualities: [70, 75, 82],
+    deviceSizes: [360, 400, 480, 560, 640, 750, 828, 960, 1080, 1200, 1440, 1920, 2560, 3840],
+    imageSizes: [32, 48, 64, 96, 128, 160, 192, 256, 300],
+    qualities: [75, 82, 85, 90],
   },
 
   // ITERATION 2026-08-26: Optimasi bundle — tree-shake imports dari

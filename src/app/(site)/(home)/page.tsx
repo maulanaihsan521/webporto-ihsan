@@ -12,7 +12,7 @@ import { ProfilePortrait } from "@/components/profile-portrait";
 function ServiceImage() {
   return (
     <span aria-hidden>
-      <Image alt="" src="/expertise.webp" width={900} height={300} quality={70}
+      <Image alt="" src="/expertise.webp" width={900} height={300} quality={82}
         sizes="(max-width: 740px) 204px, (max-width: 1024px) 39vw, 408px" />
     </span>
   );
@@ -69,7 +69,7 @@ export default async function HomePage() {
               <Link prefetch={false} key={p.id} href={`/portfolio/${p.slug}`} className="work-link group">
                 <div className="relative aspect-video overflow-hidden rounded-3xl bg-muted">
                   {p.thumbnail
-                    ? <OptimizedImage src={p.thumbnail} alt="" sizes="(max-width: 639px) 91vw, (max-width: 1320px) 44vw, 588px" className="object-cover transition-transform duration-500 group-hover:scale-[1.035]" />
+                    ? <OptimizedImage quality={85} src={p.thumbnail} alt="" sizes="(max-width: 639px) 91vw, (max-width: 1320px) 44vw, 588px" className="object-cover transition-transform duration-500 group-hover:scale-[1.035]" />
                     : <Briefcase className="size-14 absolute inset-0 m-auto text-primary" />}
                 </div>
                 <div className="flex items-start justify-between gap-2 mt-3 group-hover:text-primary">
@@ -144,7 +144,7 @@ export default async function HomePage() {
             {articles.map(a => (
               <Link prefetch={false} key={a.id} href={`/blog/${a.slug}`} className="journal-link">
                 {a.coverImage && <div className="journal-thumb">
-                  <OptimizedImage src={a.coverImage} alt="" quality={70} sizes="(max-width: 640px) 100px, 160px" className="object-cover" />
+                  <OptimizedImage src={a.coverImage} alt="" quality={82} sizes="(max-width: 640px) 100px, 160px" className="object-cover" />
                 </div>}
                 <div>
                   <p className="text-sm text-muted-foreground mb-1">
@@ -170,7 +170,7 @@ export default async function HomePage() {
                   const image = g.thumbnail || (g.type === "VIDEO" ? null : g.url);
                   return (
                     <Link prefetch={false} key={g.id} aria-label={`Buka ${g.title}`} href={`/gallery#media-${encodeURIComponent(g.id)}`} className="group relative aspect-[4/3] rounded-2xl overflow-hidden bg-muted grid place-items-center">
-                      {image && <OptimizedImage src={image} alt="" quality={70} sizes="(max-width: 1023px) 30vw, 186px" className="object-cover transition-transform duration-500 group-hover:scale-105" />}
+                      {image && <OptimizedImage src={image} alt="" quality={85} sizes="(max-width: 1023px) 34vw, 215px" className="object-cover transition-transform duration-500 group-hover:scale-105" />}
                       {g.type === "VIDEO" && <Play size={34} className="relative rounded-full p-2 bg-black/70 text-white" />}
                     </Link>
                   );

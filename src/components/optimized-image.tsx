@@ -17,7 +17,7 @@ export function OptimizedImage({
   className,
   sizes = "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw",
   priority = false,
-  quality = 75,
+  quality = 82,
 }: {
   src: string;
   alt: string;

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { ChevronLeft, ChevronRight, Play, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Play, X, ZoomIn, ZoomOut } from "lucide-react";
 import { OptimizedImage } from "./optimized-image";
 
 type Media = {
@@ -19,6 +19,39 @@ type ViewerProps = {
   index: number | null;
   onChange: (index: number | null) => void;
 };
+
+function FullPhoto({ photo }: { photo: Media }) {
+  const [zoomed, setZoomed] = useState(false);
+  const [ratio, setRatio] = useState<number>();
+  const viewport = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const node = viewport.current;
+    if (zoomed && node) {
+      node.scrollLeft = (node.scrollWidth - node.clientWidth) / 2;
+      node.scrollTop = (node.scrollHeight - node.clientHeight) / 2;
+    }
+  }, [zoomed, ratio]);
+
+  return (
+    <>
+      <button type="button" className="viewer-zoom" aria-label={zoomed ? "Perkecil foto" : "Perbesar foto"}
+        disabled={!ratio} onClick={() => setZoomed(value => !value)}>
+        {zoomed ? <ZoomOut /> : <ZoomIn />}
+      </button>
+      <div ref={viewport} className="viewer-photo" data-zoomed={zoomed}>
+        {/* Only the open photo uses the original file, with no second encoding. */}
+        <img src={photo.url} alt={photo.title} decoding="async" draggable={false}
+          onLoad={({ currentTarget }) => setRatio(currentTarget.naturalWidth / currentTarget.naturalHeight)}
+          style={zoomed && ratio ? {
+            width: `min(200cqw, ${200 * ratio}cqh)`,
+            height: `min(200cqh, ${200 / ratio}cqw)`,
+          } : undefined}
+          onClick={() => setZoomed(value => !value)} />
+      </div>
+    </>
+  );
+}
 
 export function MediaViewer({ items, index, onChange }: ViewerProps) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -49,6 +82,7 @@ export function MediaViewer({ items, index, onChange }: ViewerProps) {
       onTouchStart={e => {
         const first = e.touches[0];
         touch.current = e.touches.length === 1 && !(e.target instanceof HTMLVideoElement)
+          && !dialog.current?.querySelector('[data-zoomed="true"]')
           ? { x: first.clientX, y: first.clientY } : null;
       }}
       onTouchCancel={() => { touch.current = null; }}
@@ -78,7 +112,7 @@ export function MediaViewer({ items, index, onChange }: ViewerProps) {
                     </a>
                   </>
                 )
-              ) : <OptimizedImage src={active.url} alt={active.title} sizes="100vw" quality={82} className="object-contain" />}
+              ) : <FullPhoto photo={active} />}
             </div>
             {items.length > 1 && (
               <>

@@ -335,7 +335,7 @@ export default async function BlogDetailPage({ params }: Params) {
       </header>
       {coverImage && (
         <div className="reading-cover">
-          <OptimizedImage src={coverImage} alt={post.title} sizes="(max-width: 960px) 91vw, 880px" priority className="object-contain" />
+          <OptimizedImage quality={85} src={coverImage} alt={post.title} sizes="(max-width: 960px) 91vw, 880px" priority className="object-contain" />
         </div>
       )}
 
@@ -392,7 +392,7 @@ export default async function BlogDetailPage({ params }: Params) {
           {relatedList.map(item => (
             <Link prefetch={false} href={`/blog/${item.slug}`} key={item.id} className="journal-link">
               {item.coverImage && <div className="journal-thumb">
-                <OptimizedImage src={item.coverImage} alt="" sizes="156px" className="object-cover" quality={70} />
+                <OptimizedImage src={item.coverImage} alt="" sizes="156px" className="object-cover" quality={82} />
               </div>}
               <div>
                 <p className="mb-2 text-sm text-muted-foreground">{formatDateShort(item.publishedAt ?? item.createdAt)}</p>

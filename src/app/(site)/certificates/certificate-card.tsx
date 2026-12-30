@@ -36,7 +36,7 @@ export function CertificateCard({ certificate: c, priority = false, related = fa
     <Link prefetch={false} href={`/certificates/${c.slug}`} className="credential">
       <div className="credential-cover">
         {c.imageUrl ? (
-          <OptimizedImage src={c.imageUrl} alt="" quality={70} priority={priority}
+          <OptimizedImage src={c.imageUrl} alt="" quality={82} priority={priority}
             sizes="(max-width: 639px) 87vw, (max-width: 1023px) 42vw, 370px" className="object-contain p-3" />
         ) : <Award size={58} />}
       </div>
