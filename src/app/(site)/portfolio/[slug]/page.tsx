@@ -15,6 +15,7 @@ import { ShareButtons } from "@/components/share-buttons";
 import { PdfViewer } from "@/components/pdf-viewer";
 import { RelatedProjectsCarousel } from "@/components/related-projects-carousel";
 import { GalleryLightbox } from "./gallery-lightbox";
+import { DriveVideo } from "./drive-video";
 import { formatDate, stripHtml, truncate, safeJsonLd } from "@/lib/utils";
 import { sanitizeHtml, wrapResponsiveTables } from "@/lib/sanitize-html";
 
@@ -158,6 +159,8 @@ export default async function PortfolioDetailPage({ params }: Params) {
   const useGallery = galleryType && (portfolio.demoUrl === SITE_URL + "/gallery" || portfolio.demoUrl === "/gallery");
   const isRobloxDemo = Boolean(portfolio.demoUrl && /^https:\/\/(?:www\.)?roblox\.com\/games\/\d+(?:\/|$|[?#])/i.test(portfolio.demoUrl));
   const isDirectVideo = Boolean(portfolio.videoUrl && /\.(mp4|webm)(?:$|[?#])/i.test(portfolio.videoUrl));
+  // Only recognize canonical HTTPS Google Drive file links, never arbitrary iframe URLs.
+  const driveFile = portfolio.videoUrl?.match(/^https:\/\/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)\/(?:view|preview)(?:[?#].*)?$/);
   const projectLinks = [
     { key: "demo", label: portfolio.slug === "fotografer-editor" || portfolio.slug === "videografer-editor" ? "Lihat koleksi" : isRobloxDemo ? "Main di Roblox" : "Buka demo", icon: ExternalLink, url: portfolio.demoUrl },
     { key: "github", label: "Kode sumber", icon: Github, url: portfolio.githubUrl },
@@ -276,7 +279,9 @@ export default async function PortfolioDetailPage({ params }: Params) {
           {portfolio.videoUrl && /^(https?:\/\/|\/(?![\/\\]))/i.test(portfolio.videoUrl) && (
             <section className="case-section">
               <h2>Video proyek</h2>
-              {isDirectVideo ? (
+              {driveFile ? (
+                <DriveVideo fileId={driveFile[1]} title={portfolio.title} poster={banner} viewUrl={portfolio.videoUrl} />
+              ) : isDirectVideo ? (
                 <figure className="space-y-2">
                   <video controls playsInline preload="none" width={1280} height={720}
                     {...{ loading: "lazy" }}

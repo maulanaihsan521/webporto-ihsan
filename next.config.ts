@@ -108,7 +108,7 @@ const nextConfig: NextConfig = {
               "img-src 'self' data: https: blob:",
               "connect-src 'self' https://vercel.live wss://vercel.live https://s3.tradingview.com wss://*.tradingview.com" + storageOrigin,
               "media-src 'self' https:",
-              "frame-src 'self' https://s3.tradingview.com https://*.tradingview.com https://www.google.com",
+              "frame-src 'self' https://s3.tradingview.com https://*.tradingview.com https://www.google.com https://drive.google.com/file/d/",
               "frame-ancestors 'none'", // cegah clickjacking (iframe embed ke situs lain)
               "form-action 'self'",
               "base-uri 'self'",
