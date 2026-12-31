@@ -9,20 +9,12 @@ import { getSettings } from "@/lib/settings";
 import { SITE_URL } from "@/lib/site-config";
 import { truncate, stripHtml } from "@/lib/utils";
 
-/** Base URL deterministik — TANPA headers() agar route tetap cacheable (ISR).
- *  Produksi selalu domain utama; dev localhost. Konsisten dengan sitemap.ts. */
-function getFeedBaseUrl(): string {
-  return process.env.NODE_ENV === "development"
-    ? "http://localhost:3000"
-    : SITE_URL;
-}
-
 type FeedItem = {
   title: string;
   link: string;
   description: string;
   author: string;
-  pubDate: Date | null;
+  pubDate: Date;
   category?: string;
 };
 
@@ -42,7 +34,7 @@ function cdata(s: string): string {
 }
 
 export async function GET() {
-  const baseUrl = getFeedBaseUrl();
+  const baseUrl = SITE_URL;
   // Resilien saat build/regenerasi: DB unreachable → feed tetap valid
   // (channel tanpa item), build Vercel tidak gagal.
   let settings: Awaited<ReturnType<typeof getSettings>> = {} as Awaited<
@@ -53,6 +45,7 @@ export async function GET() {
     slug: string;
     excerpt: string | null;
     content: string;
+    createdAt: Date;
     publishedAt: Date | null;
     author: { name: string | null } | null;
     category: { name: string } | null;
@@ -73,23 +66,24 @@ export async function GET() {
           slug: true,
           excerpt: true,
           content: true,
+          createdAt: true,
           publishedAt: true,
           author: { select: { name: true } },
           category: { select: { name: true } },
         },
       }),
     ]);
-  } catch (e) {
-    console.error("[rss] DB unreachable, serving channel-only feed:", e);
+  } catch {
+    console.error("[rss] DB unreachable, serving channel-only feed.");
   }
 
   const items: FeedItem[] = posts
     .map((p) => ({
       title: p.title,
-      link: `${baseUrl}/blog/${p.slug}`,
+      link: `${baseUrl}/blog/${encodeURIComponent(p.slug)}`,
       description: p.excerpt || truncate(stripHtml(p.content), 200),
       author: p.author?.name || "Maulana Ihsan Rohim",
-      pubDate: p.publishedAt,
+      pubDate: p.publishedAt ?? p.createdAt,
       category: p.category?.name,
     }))
     .sort((a, b) => {
@@ -109,22 +103,23 @@ export async function GET() {
       <link>${it.link}</link>
       <guid>${it.link}</guid>
       <description>${cdata(it.description)}</description>
-      <author>${escapeXml(it.author)}</author>
-      <pubDate>${it.pubDate ? new Date(it.pubDate).toUTCString() : new Date().toUTCString()}</pubDate>${category}
+      <dc:creator>${escapeXml(it.author)}</dc:creator>
+      <pubDate>${it.pubDate.toUTCString()}</pubDate>${category}
     </item>`;
     })
     .join("\n");
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
   <channel>
     <title>${escapeXml(settings.site_name || "Maulana Ihsan Rohim")} — Blog</title>
     <link>${baseUrl}/blog</link>
+    <atom:link href="${baseUrl}/rss.xml" rel="self" type="application/rss+xml" />
     <description>${escapeXml(settings.seo_meta_description || "Blog Maulana Ihsan Rohim")}</description>
     <language>id-ID</language>
 ${xmlItems}
   </channel>
 </rss>`;
 
-  return new Response(xml, { headers: { "Content-Type": "application/xml" } });
+  return new Response(xml, { headers: { "Content-Type": "application/rss+xml; charset=utf-8" } });
 }

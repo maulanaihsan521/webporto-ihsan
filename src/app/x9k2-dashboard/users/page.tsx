@@ -2,6 +2,8 @@ import { db } from "@/lib/db";
 import { requireAdminSession } from "@/lib/admin-guard";
 import { UsersManager } from "./users-manager";
 
+export const metadata = { title: "Pengguna" };
+
 export default async function AdminUsersPage() {
   const session = await requireAdminSession();
 

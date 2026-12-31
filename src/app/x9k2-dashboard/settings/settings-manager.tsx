@@ -2,7 +2,6 @@
 
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
 import {
   Settings as SettingsIcon, User, Share2, BarChart3, Palette, Loader2,
   Save, Download, Upload, Calculator,
@@ -263,12 +262,11 @@ export function SettingsManager({ settings }: { settings: Settings }) {
     if (f.type === "media") {
       return (
         <div className="space-y-1.5">
-          <Label>{f.label}</Label>
           <MediaPicker
             value={val}
             onChange={(url) => update(f.key, url)}
             accept="image"
-            label=""
+            label={f.label}
           />
         </div>
       );
@@ -348,9 +346,7 @@ export function SettingsManager({ settings }: { settings: Settings }) {
 
         {(Object.keys(GROUP_FIELDS) as GroupKey[]).map((g) => (
           <TabsContent key={g} value={g}>
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
+            <div
               className="grid grid-cols-1 lg:grid-cols-3 gap-4"
             >
               <Card className="glass rounded-2xl p-5 lg:col-span-2 space-y-4">
@@ -416,7 +412,7 @@ export function SettingsManager({ settings }: { settings: Settings }) {
                   </ul>
                 )}
               </Card>
-            </motion.div>
+            </div>
           </TabsContent>
         ))}
       </Tabs>

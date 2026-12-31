@@ -2,6 +2,8 @@ import { db } from "@/lib/db";
 import { requireAdminSession } from "@/lib/admin-guard";
 import { ActivityLogManager } from "./activity-log-manager";
 
+export const metadata = { title: "Log aktivitas" };
+
 export default async function AdminActivityLogPage() {
   await requireAdminSession();
 

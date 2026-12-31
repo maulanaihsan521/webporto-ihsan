@@ -2,6 +2,8 @@ import { db } from "@/lib/db";
 import { requireAdminSession } from "@/lib/admin-guard";
 import { CommentsManager } from "./comments-manager";
 
+export const metadata = { title: "Komentar" };
+
 export default async function AdminCommentsPage() {
   await requireAdminSession();
   const comments = await db.comment.findMany({

@@ -17,6 +17,13 @@
   border-radius: 38px;
   padding-inline: 8px;
 }
+.mobile-dock[data-collapsed]:not(:focus-visible):not(:has(:focus-visible)) {
+  transform: translate(-50%, calc(100% + 32px + env(safe-area-inset-bottom)));
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mobile-dock { transition: transform .2s ease; }
+}
 .mobile-dock > div { padding-bottom: 0; }
 .mobile-dock a[aria-current] { background: var(--accent); border-radius: 32px; }
 .site main { min-width: 0; }

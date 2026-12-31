@@ -69,10 +69,11 @@ export default async function AboutPage() {
     inLanguage: "id-ID",
     mainEntity: {
       "@type": "Person",
+      "@id": SITE_URL + "/#ihsan",
       name: ownerName,
       alternateName: [...SITE_CONFIG.alternateName],
-      url: SITE_URL,
-      description: description,
+      url: aboutUrl,
+      description: description || SITE_CONFIG.description,
       jobTitle: professionParts.join(", "),
       ...(settings.owner_email ? { email: settings.owner_email } : {}),
       ...(settings.owner_phone ? { telephone: settings.owner_phone } : {}),
@@ -118,7 +119,7 @@ export default async function AboutPage() {
               src={formalPortrait}
               alt={`${ownerName} mengenakan jas hitam dan dasi`}
               fill
-              preload
+              loading="eager" fetchPriority="high"
               quality={90}
               sizes="(max-width: 740px) 232px, (max-width: 1040px) 37vw, 380px"
             />

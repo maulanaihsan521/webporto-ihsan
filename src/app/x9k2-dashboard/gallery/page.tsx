@@ -2,6 +2,8 @@ import { db } from "@/lib/db";
 import { requireAdminSession } from "@/lib/admin-guard";
 import { GalleryManager } from "./gallery-manager";
 
+export const metadata = { title: "Galeri" };
+
 export default async function AdminGalleryPage() {
   await requireAdminSession();
 

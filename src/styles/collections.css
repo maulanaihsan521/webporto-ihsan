@@ -19,7 +19,7 @@
   .site .mobile-dock a > span { font-size: 11px; }
   .site main .service-card-body { padding: 20px; }
   .site .service-card-media { max-height: 210px; }
-  .site main :is(input, textarea, button, a) { scroll-margin-block: 90px 106px; }
+  .site main :is(input, textarea, select, button, a, summary) { scroll-margin-block: 90px 106px; }
   .site-search { padding-left: 12px; gap: 6px; }
   .site-search svg { display:none; }
 }

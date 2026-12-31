@@ -45,6 +45,7 @@ export function CommentForm({
   const [submitting, setSubmitting] = useState(false);
 
   const isInline = variant === "inline";
+  const fieldId = (field: keyof FieldErrors) => "c-" + field + (parentId ? "-" + parentId : "");
 
   const validate = (): boolean => {
     const next: FieldErrors = {};
@@ -64,9 +65,13 @@ export function CommentForm({
     setErrors({});
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!validate()) return;
+    if (!validate()) {
+      const form = e.currentTarget;
+      requestAnimationFrame(() => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await fetch("/api/comments", {
@@ -107,6 +112,7 @@ export function CommentForm({
 
   return (
     <form
+      noValidate
       onSubmit={handleSubmit}
       className={cn(
         "space-y-4",
@@ -126,7 +132,7 @@ export function CommentForm({
               type="button"
               onClick={onCancel}
               aria-label="Batal balas"
-              className="flex size-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
               <X className="size-3.5" />
             </button>
@@ -136,11 +142,11 @@ export function CommentForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor={parentId ? `c-name-${parentId}` : "c-name"} className="text-xs font-medium">
-            Nama <span className="text-rose-500">*</span>
+          <Label htmlFor={fieldId("name")} className="text-xs font-medium">
+            Nama <span className="text-destructive">*</span>
           </Label>
           <Input
-            id={parentId ? `c-name-${parentId}` : "c-name"}
+            id={fieldId("name")}
             type="text"
             value={name}
             onChange={(e) => {
@@ -151,21 +157,23 @@ export function CommentForm({
             disabled={submitting}
             autoComplete="name"
             maxLength={80}
+            required
             aria-invalid={!!errors.name}
+            aria-describedby={errors.name ? fieldId("name") + "-help" : undefined}
             className={cn(
-              "h-10",
+              "h-11",
               errors.name && "border-rose-500 focus-visible:ring-rose-500/30",
             )}
           />
-          {errors.name && <p role="alert" className="text-[11px] text-rose-500">{errors.name}</p>}
+          {errors.name && <p id={fieldId("name") + "-help"} role="alert" className="text-xs text-destructive">{errors.name}</p>}
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor={parentId ? `c-email-${parentId}` : "c-email"} className="text-xs font-medium">
-            Email <span className="text-rose-500">*</span>
+          <Label htmlFor={fieldId("email")} className="text-xs font-medium">
+            Email <span className="text-destructive">*</span>
           </Label>
           <Input
-            id={parentId ? `c-email-${parentId}` : "c-email"}
+            id={fieldId("email")}
             type="email"
             value={email}
             onChange={(e) => {
@@ -176,16 +184,18 @@ export function CommentForm({
             disabled={submitting}
             autoComplete="email"
             maxLength={254}
+            required
             aria-invalid={!!errors.email}
+            aria-describedby={fieldId("email") + "-help"}
             className={cn(
-              "h-10",
+              "h-11",
               errors.email && "border-rose-500 focus-visible:ring-rose-500/30",
             )}
           />
           {errors.email ? (
-            <p role="alert" className="text-[11px] text-rose-500">{errors.email}</p>
+            <p id={fieldId("email") + "-help"} role="alert" className="text-xs text-destructive">{errors.email}</p>
           ) : (
-            <p className="text-[11px] text-muted-foreground">
+            <p id={fieldId("email") + "-help"} className="text-xs text-muted-foreground">
               Email tidak akan dipublikasikan.
             </p>
           )}
@@ -193,11 +203,11 @@ export function CommentForm({
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor={parentId ? `c-content-${parentId}` : "c-content"} className="text-xs font-medium">
-          {parentId ? "Balasan" : "Komentar"} <span className="text-rose-500">*</span>
+        <Label htmlFor={fieldId("content")} className="text-xs font-medium">
+          {parentId ? "Balasan" : "Komentar"} <span className="text-destructive">*</span>
         </Label>
         <Textarea
-          id={parentId ? `c-content-${parentId}` : "c-content"}
+          id={fieldId("content")}
           value={content}
           onChange={(e) => {
             setContent(e.target.value);
@@ -207,27 +217,29 @@ export function CommentForm({
           disabled={submitting}
           maxLength={5000}
           rows={isInline ? 3 : 4}
+          required
           aria-invalid={!!errors.content}
+          aria-describedby={fieldId("content") + "-help"}
           className={cn(
             "resize-y min-h-[96px]",
             errors.content && "border-rose-500 focus-visible:ring-rose-500/30",
           )}
         />
-        <div className="flex items-center justify-between text-[11px]">
+        <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
           {errors.content ? (
-            <p role="alert" className="text-rose-500">{errors.content}</p>
+            <p id={fieldId("content") + "-help"} role="alert" className="text-xs text-destructive">{errors.content}</p>
           ) : (
-            <span className="text-muted-foreground">
+            <span id={fieldId("content") + "-help"} className="text-muted-foreground">
               Komentar akan dimoderasi sebelum ditampilkan.
             </span>
           )}
-          <span className={cn("tabular-nums", content.length > 4800 ? "text-amber-500" : "text-muted-foreground")}>
+          <span className={cn("tabular-nums", content.length > 4800 ? "text-amber-800 dark:text-amber-300" : "text-muted-foreground")}>
             {content.length}/5000
           </span>
         </div>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Button
           type="submit"
           disabled={submitting}

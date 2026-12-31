@@ -166,7 +166,9 @@ export function ContactForm({ children, prices }: { children: React.ReactNode; p
                 autoComplete="name"
                 disabled={isSubmitting}
                 maxLength={contactLimits.name}
+                required
                 aria-invalid={!!errors.name}
+                aria-describedby={errors.name ? "c-name-error" : undefined}
                 className={cn(
                   "h-11",
                   errors.name && "border-rose-500 focus-visible:ring-rose-500/30",
@@ -174,7 +176,7 @@ export function ContactForm({ children, prices }: { children: React.ReactNode; p
                 {...register("name")}
               />
               {errors.name && (
-                <p role="alert" className="flex items-center gap-1 text-xs text-destructive">
+                <p id="c-name-error" role="alert" className="flex items-center gap-1 text-xs text-destructive">
                   <AlertCircle className="size-3" />
                   {errors.name.message}
                 </p>
@@ -193,7 +195,9 @@ export function ContactForm({ children, prices }: { children: React.ReactNode; p
                 autoComplete="email"
                 disabled={isSubmitting}
                 maxLength={contactLimits.email}
+                required
                 aria-invalid={!!errors.email}
+                aria-describedby={errors.email ? "c-email-error" : undefined}
                 className={cn(
                   "h-11",
                   errors.email && "border-rose-500 focus-visible:ring-rose-500/30",
@@ -201,7 +205,7 @@ export function ContactForm({ children, prices }: { children: React.ReactNode; p
                 {...register("email")}
               />
               {errors.email && (
-                <p role="alert" className="flex items-center gap-1 text-xs text-destructive">
+                <p id="c-email-error" role="alert" className="flex items-center gap-1 text-xs text-destructive">
                   <AlertCircle className="size-3" />
                   {errors.email.message}
                 </p>
@@ -223,6 +227,7 @@ export function ContactForm({ children, prices }: { children: React.ReactNode; p
                 disabled={isSubmitting}
                 maxLength={contactLimits.phone}
                 aria-invalid={!!errors.phone}
+                aria-describedby={errors.phone ? "c-phone-error" : undefined}
                 className={cn(
                   "h-11",
                   errors.phone && "border-rose-500 focus-visible:ring-rose-500/30",
@@ -230,7 +235,7 @@ export function ContactForm({ children, prices }: { children: React.ReactNode; p
                 {...register("phone")}
               />
               {errors.phone && (
-                <p role="alert" className="flex items-center gap-1 text-xs text-destructive">
+                <p id="c-phone-error" role="alert" className="flex items-center gap-1 text-xs text-destructive">
                   <AlertCircle className="size-3" />
                   {errors.phone.message}
                 </p>
@@ -249,6 +254,7 @@ export function ContactForm({ children, prices }: { children: React.ReactNode; p
                 disabled={isSubmitting}
                 maxLength={contactLimits.subject}
                 aria-invalid={!!errors.subject}
+                aria-describedby={errors.subject ? "c-subject-error" : undefined}
                 className={cn(
                   "h-11",
                   errors.subject && "border-rose-500 focus-visible:ring-rose-500/30",
@@ -256,7 +262,7 @@ export function ContactForm({ children, prices }: { children: React.ReactNode; p
                 {...register("subject")}
               />
               {errors.subject && (
-                <p role="alert" className="flex items-center gap-1 text-xs text-destructive">
+                <p id="c-subject-error" role="alert" className="flex items-center gap-1 text-xs text-destructive">
                   <AlertCircle className="size-3" />
                   {errors.subject.message}
                 </p>
@@ -275,14 +281,16 @@ export function ContactForm({ children, prices }: { children: React.ReactNode; p
               disabled={isSubmitting}
               maxLength={contactLimits.message}
               rows={6}
+              required
               aria-invalid={!!errors.message}
+              aria-describedby="c-message-help"
               className={cn(
                 "min-h-[140px] resize-y",
                 errors.message && "border-rose-500 focus-visible:ring-rose-500/30",
               )}
               {...register("message")}
             />
-            <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
+            <div id="c-message-help" className="flex flex-wrap items-center justify-between gap-1 text-xs">
               {errors.message ? (
                 <p role="alert" className="flex items-center gap-1 text-destructive">
                   <AlertCircle className="size-3" />

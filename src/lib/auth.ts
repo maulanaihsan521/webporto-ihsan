@@ -2,21 +2,8 @@ import jwt from "jsonwebtoken";
 import { cookies } from "next/headers";
 import { db } from "./db";
 
-// SECURITY FIX: Hapus hardcoded fallback secret (sebelumnya bocor di source code publik)
-// Sekarang WAJIB set JWT_SECRET di environment variables.
-// Kalau tidak set, aplikasi akan fail-fast di startup (lebih aman daripada pakai secret known).
 const JWT_SECRET = process.env.JWT_SECRET;
 
-if (!JWT_SECRET) {
-  // Di production, throw error agar developer tahu harus set env var
-  // Di build time, log warning saja (Next.js build tidak butuh secret)
-  if (process.env.NODE_ENV === "production") {
-    console.error("FATAL: JWT_SECRET environment variable is not set!");
-    console.error("Set it in Vercel: Settings → Environment Variables → JWT_SECRET");
-    console.error("Generate random 64-char string: openssl rand -hex 32");
-  }
-}
-const SECRET = JWT_SECRET || "dev-only-insecure-secret-change-in-production";
 export interface SessionUser {
   id: string;
   email: string;
@@ -29,7 +16,7 @@ export async function signToken(user: SessionUser): Promise<string> {
   if (!JWT_SECRET) {
     throw new Error("JWT_SECRET is not configured");
   }
-  return jwt.sign(user, SECRET, { expiresIn: "2h" });
+  return jwt.sign(user, JWT_SECRET, { expiresIn: "2h" });
 }
 
 export async function verifyToken(token: string): Promise<SessionUser | null> {
@@ -39,7 +26,7 @@ export async function verifyToken(token: string): Promise<SessionUser | null> {
   }
   try {
     // SECURITY (Task 12): pin algoritma HS256 — tolak token alg lain (confusion)
-    const decoded = jwt.verify(token, SECRET, { algorithms: ["HS256"] }) as SessionUser;
+    const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ["HS256"] }) as SessionUser;
     return decoded;
   } catch {
     return null;

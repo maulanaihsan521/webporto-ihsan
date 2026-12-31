@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { wafCheck, wafBlockedResponse, validateCsrf } from "@/lib/security";
+import { wafCheck, wafBlockedResponse, validateCsrf, isTrustedOrigin } from "@/lib/security";
 
 /**
  * Central Security Middleware
@@ -57,21 +57,11 @@ export async function proxy(req: NextRequest) {
   // ============================================================
   if (method === "OPTIONS" && pathname.startsWith("/api/")) {
     const origin = req.headers.get("origin");
-    const allowedOrigins = [
-      "https://portofoliomaulanaihsan.my.id",
-      "https://www.portofoliomaulanaihsan.my.id",
-      "https://portofoliomaulanaihsan.vercel.app",
-      "https://www.portofoliomaulanaihsan.vercel.app",
-      // Localhost selalu diizinkan untuk testing
-      "http://localhost:3000",
-      "http://127.0.0.1:3000",
-    ];
-
-    if (origin && allowedOrigins.includes(origin)) {
+    if (origin && isTrustedOrigin(req, origin)) {
       // Origin valid → return 204 dengan CORS headers lengkap
       const corsHeaders = new Headers();
       corsHeaders.set("Access-Control-Allow-Origin", origin);
-      corsHeaders.set("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
+      corsHeaders.set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
       corsHeaders.set(
         "Access-Control-Allow-Headers",
         "Content-Type, Authorization, X-CSRF-Token"
@@ -139,6 +129,7 @@ export async function proxy(req: NextRequest) {
 
   // Untuk admin route (slug obscured), tambahkan noindex
   if (pathname.startsWith("/x9k2-dashboard")) {
+    response.headers.set("Cache-Control", "private, no-store, max-age=0");
     response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive, nosnippet");
   }
 

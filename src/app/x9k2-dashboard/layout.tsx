@@ -8,6 +8,9 @@ import { AdminShell } from "@/components/admin/admin-shell";
 // "Admin | Maulana Ihsan Rohim")
 export const metadata = {
   title: { default: "Admin", template: "%s — Admin" },
+  alternates: null,
+  openGraph: null,
+  twitter: null,
   robots: { index: false, follow: false },
 };
 

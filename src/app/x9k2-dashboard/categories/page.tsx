@@ -2,6 +2,8 @@ import { db } from "@/lib/db";
 import { requireAdminSession } from "@/lib/admin-guard";
 import { CategoriesManager } from "./categories-manager";
 
+export const metadata = { title: "Kategori" };
+
 export default async function AdminCategoriesPage() {
   await requireAdminSession();
   const categories = await db.category.findMany({

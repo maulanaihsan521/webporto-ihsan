@@ -146,13 +146,6 @@ details .timeline-copy { margin-top: 4px; }
 .bio-socials { margin: 8px 0 0 -10px; gap: 2px; }
 .bio-socials a { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
 .bio-socials a:hover { background: var(--accent); color: var(--primary); }
-.mobile-dock[data-collapsed]:not(:focus-visible):not(:has(:focus-visible)) {
-  transform: translate(-50%, calc(100% + 32px + env(safe-area-inset-bottom)));
-  pointer-events: none;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .site:has(.bio-heading) .mobile-dock { transition: transform .2s ease; }
-}
 .bio-heading p { margin-top: 13px; }
 .bio-portrait {
   position: relative;

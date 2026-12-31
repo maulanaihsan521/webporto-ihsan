@@ -9,6 +9,8 @@
     "start": "node scripts/run-with-env.js next start -p 3000",
     "start:standalone": "node scripts/run-with-env.js .next/standalone/server.js",
     "postinstall": "prisma generate",
+    "check:core": "tsc scripts/check-core.ts --outDir .next/check-core --module commonjs --target ES2022 --esModuleInterop --skipLibCheck && node --test .next/check-core/scripts/check-core.js",
+    "check:site": "node scripts/check-site.mjs",
     "lint": "eslint .",
     "db:push": "prisma db push",
     "db:generate": "prisma generate",

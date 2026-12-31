@@ -112,6 +112,7 @@ const nextConfig: NextConfig = {
               "frame-ancestors 'none'", // cegah clickjacking (iframe embed ke situs lain)
               "form-action 'self'",
               "base-uri 'self'",
+              "script-src-attr 'none'",
               "object-src 'none'",
               "upgrade-insecure-requests",
             ].join("; "),
@@ -157,6 +158,8 @@ const nextConfig: NextConfig = {
       {
         source: "/x9k2-dashboard/:path*",
         headers: [
+          { key: "Cache-Control", value: "private, no-store, max-age=0" },
+          { key: "Referrer-Policy", value: "no-referrer" },
           {
             key: "X-Robots-Tag",
             value: "noindex, nofollow, noarchive, nosnippet",

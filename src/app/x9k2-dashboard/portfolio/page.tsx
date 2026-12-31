@@ -2,6 +2,8 @@ import { db } from "@/lib/db";
 import { requireAdminSession } from "@/lib/admin-guard";
 import { PortfolioManager } from "./portfolio-manager";
 
+export const metadata = { title: "Portofolio" };
+
 export default async function AdminPortfolioPage() {
   await requireAdminSession();
 

@@ -1,3 +1,4 @@
+import { SiteIdentity } from "./site-identity";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, ArrowDownRight, Download, Play, Briefcase, Quote, ChevronDown } from "lucide-react";
@@ -44,6 +45,7 @@ export default async function HomePage() {
 
   return (
     <div className="home">
+      <SiteIdentity settings={settings} />
       <section className="section-pad">
         <div className="intro">
           <div className="intro-copy">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useTheme } from "next-themes";
@@ -78,7 +78,7 @@ const NAV_GROUPS = [
     label: "Sistem",
     items: [
       { label: "Pesan", href: "/x9k2-dashboard/messages", icon: Mail, badge: "unread" },
-      { label: "Newsletter", href: "/x9k2-dashboard/newsletter", icon: MailCheck },
+      { label: "Buletin", href: "/x9k2-dashboard/newsletter", icon: MailCheck },
       { label: "Pustaka media", href: "/x9k2-dashboard/media", icon: FolderOpen },
       { label: "Pengguna", href: "/x9k2-dashboard/users", icon: Users },
       { label: "Pengaturan", href: "/x9k2-dashboard/settings", icon: Settings },
@@ -172,6 +172,7 @@ function SidebarContent({ pathname, unreadCount, pendingComments, onNavigate }: 
 export function AdminShell({ children, user }: { children: React.ReactNode; user: SessionUser }) {
   const { resolvedTheme, setTheme } = useTheme();
   const pathname = usePathname();
+  const menuButton = useRef<HTMLButtonElement>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [pendingComments, setPendingComments] = useState(0);
@@ -220,12 +221,17 @@ export function AdminShell({ children, user }: { children: React.ReactNode; user
   return (
     <MotionConfig reducedMotion="user">
       <div className="admin-shell min-h-screen bg-background">
+        <a href="#studio-main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-card focus:p-3">Langsung ke konten studio</a>
         <aside className="fixed inset-y-0 left-0 z-40 w-64 border-r bg-card/50 backdrop-blur-xl hidden lg:block">
           <SidebarContent pathname={pathname} unreadCount={unreadCount} pendingComments={pendingComments} onNavigate={() => setMobileOpen(false)} />
         </aside>
 
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-          <SheetContent side="left" className="w-72 p-0">
+          <SheetContent side="left" className="w-72 p-0" aria-describedby={undefined}
+            onCloseAutoFocus={event => {
+              event.preventDefault();
+              menuButton.current?.focus({ preventScroll: true });
+            }}>
             <SheetTitle className="sr-only">Navigasi studio</SheetTitle>
             <SidebarContent pathname={pathname} unreadCount={unreadCount} pendingComments={pendingComments} onNavigate={() => setMobileOpen(false)} />
           </SheetContent>
@@ -238,6 +244,7 @@ export function AdminShell({ children, user }: { children: React.ReactNode; user
                 <Button
                   variant="ghost"
                   size="icon"
+                  ref={menuButton} aria-expanded={mobileOpen} aria-haspopup="dialog"
                   aria-label="Buka menu studio" className="lg:hidden size-11"
                   onClick={() => setMobileOpen(true)}
                 >
@@ -252,7 +259,7 @@ export function AdminShell({ children, user }: { children: React.ReactNode; user
               </div>
 
               <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-                <Button variant="outline" size="icon" aria-label="Ganti tema" onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
+                <Button variant="outline" size="icon" aria-label="Ganti tema" title="Ganti tema" onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
                   <Moon className="dark:hidden" /><Sun className="hidden dark:block" />
                 </Button>
                 <Button asChild variant="ghost" size="icon" className="size-9 relative">
@@ -294,7 +301,7 @@ export function AdminShell({ children, user }: { children: React.ReactNode; user
                       <Link href="/" target="_blank"><ExternalLink className="size-4 mr-2" /> Lihat situs</Link>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={logout} className="text-red-600 focus:text-red-600">
+                    <DropdownMenuItem onClick={logout} className="text-destructive focus:text-destructive">
                       <LogOut className="size-4 mr-2" /> Keluar
                     </DropdownMenuItem>
                   </DropdownMenuContent>
@@ -303,7 +310,7 @@ export function AdminShell({ children, user }: { children: React.ReactNode; user
             </div>
           </header>
 
-          <main className="p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto">
+          <main id="studio-main" tabIndex={-1} className="p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto">
             {children}
           </main>
         </div>

@@ -42,7 +42,7 @@ export function DataTable<T extends { id: string }>({
       );
     }
     if (sortKey) {
-      result = [...result].sort((a, b) => {
+      result = result.toSorted((a, b) => {
         const av = a[sortKey as keyof T];
         const bv = b[sortKey as keyof T];
         if (av == null) return bv == null ? 0 : 1;
@@ -76,7 +76,7 @@ export function DataTable<T extends { id: string }>({
 
   return (
     <div className="studio-dataset space-y-3">
-      <div className="flex flex-wrap gap-2">
+      <div className="studio-filters flex flex-wrap gap-2">
         {searchKeys?.length ? (
           <div className="relative flex-1 min-w-0 max-w-sm">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
@@ -108,6 +108,7 @@ export function DataTable<T extends { id: string }>({
       {paged.length > 0 ? (
         <div className="studio-table-wrap" tabIndex={0} role="region" aria-label="Daftar data">
           <table className="w-full text-sm">
+            <caption className="sr-only">{columns.map(col => col.header).join(", ")}</caption>
             <thead>
               <tr className="border-b bg-muted/30">
                 {columns.map((col) => (
@@ -131,7 +132,7 @@ export function DataTable<T extends { id: string }>({
                 <tr key={row.id} className="border-b last:border-0 hover:bg-accent/40 transition-colors">
                   {columns.map(col => (
                     <td key={col.key} className={cn("px-4 py-3 align-middle", col.className)}>
-                      <span className="studio-cell-label" aria-hidden>{col.header}</span>
+                      <span className="studio-cell-label">{col.header}</span>
                       <div className="min-w-0">{col.render ? col.render(row) : String(row[col.key as keyof T] ?? "")}</div>
                     </td>
                   ))}

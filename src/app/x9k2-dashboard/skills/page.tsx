@@ -2,6 +2,8 @@ import { db } from "@/lib/db";
 import { requireAdminSession } from "@/lib/admin-guard";
 import { SkillsManager } from "./skills-manager";
 
+export const metadata = { title: "Keahlian" };
+
 export default async function AdminSkillsPage() {
   await requireAdminSession();
 

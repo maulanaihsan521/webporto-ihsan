@@ -12,6 +12,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { SITE_URL } from "./site-config";
 
 // ============================================================
 // 1. INPUT SANITIZATION (VULN-003 fix — Stored XSS prevention)
@@ -138,115 +139,42 @@ export function rateLimitResponse(resetAt: number, limit: number): NextResponse 
 // 3. CSRF PROTECTION (VULN-004 fix — No CSRF Protection)
 // ============================================================
 
-/**
- * Daftar origin yang diizinkan untuk state-changing requests (POST/PUT/PATCH/DELETE).
- * Tambahkan domain production dan preview di sini.
- */
+// Only explicit deployment origins can make cross-origin API requests.
+// Forwarded request headers are not a list of trusted deployments.
 export const ALLOWED_ORIGINS = [
-  // Production custom domain
-  "https://portofoliomaulanaihsan.my.id",
+  SITE_URL,
   "https://www.portofoliomaulanaihsan.my.id",
-  // Legacy Vercel deployment (keep for backward compat / redirect)
   "https://portofoliomaulanaihsan.vercel.app",
   "https://www.portofoliomaulanaihsan.vercel.app",
-  // Localhost untuk testing (juga include di production untuk vercel preview)
-  "http://localhost:3000",
-  "http://127.0.0.1:3000",
+  ...[process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL]
+    .filter((host): host is string => !!host && /^[a-z0-9.-]+$/i.test(host))
+    .map(host => "https://" + host.toLowerCase()),
 ];
 
-/**
- * Cek apakah origin cocok dengan pattern wildcard preview milik PROYEK INI.
- *
- * SECURITY (Task 12): wildcard `*.vercel.app` / `*.space-z.ai` DIHAPUS —
- * attacker bisa bikin deployment Vercel sendiri dan lolos validasi CSRF.
- * Origin preview yang sah sudah tercakup dynamic check di validateCsrf()
- * (origin === host request via x-forwarded-host), jadi wildcard tidak dibutuhkan.
- * Pattern spesifik milik deploy ini tetap diizinkan di bawah.
- */
-function isPreviewOriginAllowed(origin: string): boolean {
+export function isTrustedOrigin(req: NextRequest, origin: string): boolean {
+  if (ALLOWED_ORIGINS.includes(origin)) return true;
+  // Also support same-origin local dev and production smoke tests on any port.
+  if (process.env.VERCEL || !/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(origin)) return false;
   try {
-    const u = new URL(origin);
-    // Hanya deployment Vercel milik proyek ini (bukan subdomain bebas).
-    // Preview gateway sandbox sudah tercakup dynamic same-host check
-    // (origin === x-forwarded-host) — tidak butuh wildcard space-z.ai.
-    if (/^portofoliomaulanaihsan[a-z0-9-]*\.vercel\.app$/i.test(u.hostname)) return true;
-    return false;
+    const local = new URL(origin);
+    return local.host === req.headers.get("host") && local.protocol === req.nextUrl.protocol;
   } catch {
     return false;
   }
 }
 
-/**
- * Dapatkan origin publik dari request, dengan dukungan reverse proxy.
- * Saat di-deploy di belakang preview gateway / load balancer, Next.js
- * melihat request sebagai `http://localhost:3000` padahal browser client
- * melihatnya sebagai `https://preview-xxx.space-z.ai`. Kita perlu baca
- * header `x-forwarded-host` + `x-forwarded-proto` untuk dapat origin
- * yang sama persis dengan yang browser kirim di header Origin.
- */
-function getRequestOrigin(req: NextRequest): string | null {
-  const xfh = req.headers.get("x-forwarded-host");
-  if (xfh) {
-    const xfp = req.headers.get("x-forwarded-proto") || "https";
-    return `${xfp}://${xfh}`;
-  }
-  try {
-    return req.nextUrl.origin;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Validasi CSRF berdasarkan Origin/Referer header.
- * Untuk state-changing requests (POST/PUT/PATCH/DELETE), wajib ada Origin atau Referer
- * yang cocok dengan ALLOWED_ORIGINS atau sama dengan host request sendiri.
- *
- * FIX: Tambah dynamic check — accept Origin yang sama dengan host request.
- * Ini memungkinkan login dari preview deployment, custom domain, atau domain lain
- * yang serve website ini, tanpa harus hardcode setiap domain.
- *
- * Catatan: GET/HEAD/OPTIONS tidak divalidasi (safe methods per RFC 7231)
- */
 export function validateCsrf(req: NextRequest): boolean {
-  const method = req.method.toUpperCase();
-  // Safe methods tidak perlu CSRF check
-  if (method === "GET" || method === "HEAD" || method === "OPTIONS") return true;
-
-  // Dynamic: dapatkan host dari request URL atau X-Forwarded-Host header
-  // (X-Forwarded-Host wajib dibaca karena preview gateway me-route request
-  // ke localhost:3000 secara internal, tapi browser kirim Origin dengan
-  // hostname publik — e.g. https://preview-xxx.space-z.ai)
-  const requestHost = getRequestOrigin(req);
-
+  if (["GET", "HEAD", "OPTIONS"].includes(req.method.toUpperCase())) return true;
   const origin = req.headers.get("origin");
-  if (origin) {
-    // FIX: Accept jika origin sama dengan host request (dynamic, support preview/custom domain)
-    if (requestHost && origin === requestHost) return true;
-    // Atau jika origin ada di allowlist statis
-    if (ALLOWED_ORIGINS.includes(origin)) return true;
-    // FIX: Accept juga pattern wildcard (preview deployments space-z.ai & vercel.app)
-    if (isPreviewOriginAllowed(origin)) return true;
+  if (origin !== null) return isTrustedOrigin(req, origin);
+
+  const referer = req.headers.get("referer");
+  if (!referer) return false;
+  try {
+    return isTrustedOrigin(req, new URL(referer).origin);
+  } catch {
     return false;
   }
-
-  // Fallback ke Referer header
-  const referer = req.headers.get("referer");
-  if (referer) {
-    try {
-      const refererUrl = new URL(referer);
-      // FIX: Accept referer yang sama dengan host request (dynamic)
-      if (requestHost && refererUrl.origin === requestHost) return true;
-      if (ALLOWED_ORIGINS.includes(refererUrl.origin)) return true;
-      if (isPreviewOriginAllowed(refererUrl.origin)) return true;
-      return false;
-    } catch {
-      return false;
-    }
-  }
-
-  // Tidak ada Origin dan Referer → tolak (state-changing request tanpa context tidak aman)
-  return false;
 }
 
 // ============================================================

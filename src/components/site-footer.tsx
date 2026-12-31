@@ -41,7 +41,7 @@ export async function SiteFooter() {
       </nav>
       <div className="footer-line border-t mt-4 pt-3 text-sm text-muted-foreground">
         <p>© {new Date().getFullYear()} {s.owner_name || "Maulana Ihsan Rohim"}</p>
-        <div className="flex flex-wrap items-center gap-x-4">
+        <div className="flex flex-wrap items-center gap-x-4 [&>a]:inline-flex [&>a]:min-h-10 [&>a]:items-center">
           <Link href="/sitemap" prefetch={false}>Peta situs</Link>
           <Link href="/privacy-policy" prefetch={false}>Privasi</Link>
           <Link href="/terms" prefetch={false}>Ketentuan</Link>

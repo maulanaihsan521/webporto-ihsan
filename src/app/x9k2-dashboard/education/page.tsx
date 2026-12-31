@@ -2,6 +2,8 @@ import { db } from "@/lib/db";
 import { requireAdminSession } from "@/lib/admin-guard";
 import { EducationManager } from "./education-manager";
 
+export const metadata = { title: "Pendidikan" };
+
 export default async function AdminEducationPage() {
   await requireAdminSession();
 

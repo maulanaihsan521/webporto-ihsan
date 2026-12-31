@@ -4,6 +4,8 @@ import { latestBlogCard } from "@/lib/page-metadata";
 import { db } from "@/lib/db";
 import { SeoManager } from "./seo-manager";
 
+export const metadata = { title: "SEO" };
+
 export default async function AdminSeoPage() {
   await requireAdminSession();
 

@@ -2,6 +2,8 @@ import { db } from "@/lib/db";
 import { requireAdminSession } from "@/lib/admin-guard";
 import { MarketManager } from "./market-manager";
 
+export const metadata = { title: "Pasar" };
+
 export default async function AdminMarketPage() {
   await requireAdminSession();
   // 2026-09-19: artikel market dipindahkan ke Blog (tabel Post, kategori
@@ -9,14 +11,9 @@ export default async function AdminMarketPage() {
   // Halaman admin market kini khusus mengelola Watchlist & Holdings
   // (data tool halaman /financial-market).
   const [watchlist, holdings] = await Promise.all([
-    db.watchlist.findMany({ orderBy: { createdAt: "asc" } }),
-    db.portfolioHolding.findMany({ orderBy: { createdAt: "asc" } }),
+    db.watchlist.findMany({ orderBy: { createdAt: "asc" }, omit: { createdAt: true, updatedAt: true } }),
+    db.portfolioHolding.findMany({ orderBy: { createdAt: "asc" }, omit: { createdAt: true, updatedAt: true } }),
   ]);
 
-  return (
-    <MarketManager
-      watchlist={JSON.parse(JSON.stringify(watchlist))}
-      holdings={JSON.parse(JSON.stringify(holdings))}
-    />
-  );
+  return <MarketManager watchlist={watchlist} holdings={holdings} />;
 }

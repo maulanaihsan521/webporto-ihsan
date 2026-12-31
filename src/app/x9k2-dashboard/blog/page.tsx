@@ -2,6 +2,8 @@ import { db } from "@/lib/db";
 import { requireAdminSession } from "@/lib/admin-guard";
 import { BlogManager } from "./blog-manager";
 
+export const metadata = { title: "Blog" };
+
 export default async function AdminBlogPage() {
   await requireAdminSession();
 

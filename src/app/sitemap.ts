@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { db } from "@/lib/db";
 import { getSettings, isMarketEnabled } from "@/lib/settings";
+import { canonicalUrl } from "@/lib/canonical";
 import { SITE_URL } from "@/lib/site-config";
 
 /**
@@ -21,64 +22,54 @@ import { SITE_URL } from "@/lib/site-config";
  */
 export const revalidate = 3600;
 
-/**
- * Base URL deterministik — TANPA headers() supaya route tetap cacheable
- * (headers() memaksa dynamic rendering dan menghapus ISR).
- * Produksi selalu domain utama; dev localhost.
- * Konsisten dengan SITE_URL di @/lib/site-config (anti host-spoofing).
- */
-function getSitemapBaseUrl(): string {
-  return process.env.NODE_ENV === "development"
-    ? "http://localhost:3000"
-    : SITE_URL;
+type Entry = { slug: string; updatedAt: Date };
+
+function mostRecent(entries: Entry[]) {
+  return entries.reduce<Date | undefined>((latest, item) =>
+    !latest || item.updatedAt > latest ? item.updatedAt : latest, undefined);
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = getSitemapBaseUrl();
+  const baseUrl = SITE_URL;
 
   // Toggle market off → halaman fitur /financial-market tidak di-submit
   // (404 untuk publik). Artikel market kini = post blog (kategori Financial
   // Market, hasil migrasi) → URL-nya otomatis masuk sitemap via `posts`
   // (/blog/[slug]) dan TETAP di-submit walau fitur market off (artikel hidup).
   let marketEnabled = false;
-  let posts: { slug: string; updatedAt: Date }[] = [];
-  let portfolios: { slug: string; updatedAt: Date }[] = [];
-  let certificates: { slug: string; updatedAt: Date }[] = [];
-  let galleries: { slug: string; updatedAt: Date }[] = [];
+  let posts: (Entry & { canonical: string | null })[] = [];
+  let portfolios: Entry[] = [];
+  let certificates: Entry[] = [];
+  let gallery: { updatedAt: Date } | null = null;
 
   // Resilien saat build/regenerasi: kalau DB unreachable (mis. maintenance
   // Supabase saat deploy), sitemap tetap ter-serve dengan halaman statis —
   // build Vercel tidak gagal, Google tidak kehilangan sitemap.
   try {
     marketEnabled = isMarketEnabled(await getSettings());
-    [posts, portfolios, certificates, galleries] = await Promise.all([
+    [posts, portfolios, certificates, gallery] = await Promise.all([
       db.post.findMany({
         where: { published: true },
-        select: { slug: true, updatedAt: true },
+        select: { slug: true, updatedAt: true, canonical: true },
       }),
       db.portfolio.findMany({
         where: { status: "PUBLISHED" },
         select: { slug: true, updatedAt: true },
       }),
       db.certificate.findMany({ select: { slug: true, updatedAt: true } }),
-      db.gallery.findMany({ select: { slug: true, updatedAt: true } }),
+      db.gallery.findFirst({ orderBy: { updatedAt: "desc" }, select: { updatedAt: true } }),
     ]);
-  } catch (e) {
-    console.error("[sitemap] DB unreachable, serving static pages only:", e);
+  } catch {
+    console.error("[sitemap] Tidak dapat mengambil konten. Hanya halaman tetap yang tersedia.");
   }
 
-  // lastmod untuk halaman statis: pakai tanggal modifikasi konten terbaru
-  // (BUKAN waktu request/build — lastmod yang berubah setiap fetch membuat
-  // Google tidak percaya lastmod seluruh sitemap dan mengabaikannya).
-  const contentLastmod =
-    [
-      ...posts.map((p) => p.updatedAt),
-      ...portfolios.map((p) => p.updatedAt),
-      ...certificates.map((c) => c.updatedAt),
-      ...galleries.map((g) => g.updatedAt),
-    ]
-      .sort((a, b) => b.getTime() - a.getTime())[0]
-      ?.toISOString() ?? undefined;
+  // Only publish a date when the associated collection has a known update.
+  const lastModified: Record<string, Date | undefined> = {
+    blog: mostRecent(posts),
+    portfolio: mostRecent(portfolios),
+    certificates: mostRecent(certificates),
+    gallery: gallery?.updatedAt,
+  };
 
   // Primary navigation pages (candidates for Google sitelinks).
   // Ordered by importance — homepage first, then the most-visited nav targets
@@ -114,24 +105,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     ...staticPages.map((p) => ({
       url: `${baseUrl}/${p.path}`,
-      lastModified: contentLastmod,
+      lastModified: lastModified[p.path],
       changeFrequency: p.changefreq,
       priority: p.priority,
     })),
-    ...posts.map((p) => ({
-      url: `${baseUrl}/blog/${p.slug}`,
+    ...posts.filter(p => {
+      const url = baseUrl + "/blog/" + encodeURIComponent(p.slug);
+      return canonicalUrl(p.canonical, url) === url;
+    }).map((p) => ({
+      url: `${baseUrl}/blog/${encodeURIComponent(p.slug)}`,
       lastModified: p.updatedAt.toISOString(),
       changeFrequency: "monthly" as const,
       priority: 0.6,
     })),
     ...portfolios.map((p) => ({
-      url: `${baseUrl}/portfolio/${p.slug}`,
+      url: `${baseUrl}/portfolio/${encodeURIComponent(p.slug)}`,
       lastModified: p.updatedAt.toISOString(),
       changeFrequency: "monthly" as const,
       priority: 0.7,
     })),
     ...certificates.map((c) => ({
-      url: `${baseUrl}/certificates/${c.slug}`,
+      url: `${baseUrl}/certificates/${encodeURIComponent(c.slug)}`,
       lastModified: c.updatedAt.toISOString(),
       changeFrequency: "monthly" as const,
       priority: 0.5,

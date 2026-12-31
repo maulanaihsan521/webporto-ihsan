@@ -2,6 +2,8 @@ import { db } from "@/lib/db";
 import { requireAdminSession } from "@/lib/admin-guard";
 import { ExperienceManager } from "./experience-manager";
 
+export const metadata = { title: "Pengalaman" };
+
 export default async function AdminExperiencePage() {
   await requireAdminSession();
 

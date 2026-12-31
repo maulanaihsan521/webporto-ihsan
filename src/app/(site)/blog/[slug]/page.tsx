@@ -6,7 +6,7 @@ import { ArrowRight, ArrowLeft, ArrowUpRight, ExternalLink } from "lucide-react"
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { SITE_URL, SITE_CONFIG } from "@/lib/site-config";
-import { getBaseUrl } from "@/lib/server-site-config";
+import { canonicalUrl as resolveCanonical } from "@/lib/canonical";
 import { shareTitle, ogImageFor, absoluteOgImage, OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT } from "@/lib/og-image";
 import { NextStep } from "@/components/profile-sections";
 import { ViewCounter } from "@/components/view-counter";
@@ -51,12 +51,8 @@ const getPost = cache(async (slug: string) =>
   }),
 );
 
-// URL kanonik artikel — SELALU domain produksi (Task 14); host request hanya
-// dipakai saat dev lokal. Anti host-spoofing: host apa pun tak masuk URL publik.
-// ISR FIX: getBaseUrl() prerender-safe (build time → domain produksi,
-// runtime dev → localhost). Tak lagi panggil headers() langsung.
-function buildUrl(origin: string, slug: string): string {
-  return `${origin}/blog/${slug}`;
+function articleUrl(post: { canonical: string | null; slug: string }) {
+  return resolveCanonical(post.canonical, "/blog/" + encodeURIComponent(post.slug));
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
@@ -88,12 +84,12 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   // RELATIVE path → di-resolve metadataBase (domain runtime, bukan domain lama
   // dari env build-time yang menjawab redirect 308).
   const ogImage = ogImageFor(post.ogImage || post.coverImage);
-  const canonical = post.canonical ?? `/blog/${post.slug}`;
+  const canonical = articleUrl(post);
 
   return {
     title: post.metaTitle ? { absolute: post.metaTitle } : title,
     description,
-    alternates: { canonical },
+    alternates: { canonical, types: { "application/rss+xml": "/rss.xml" } },
     keywords: post.metaKeywords
       ? post.metaKeywords.split(",").map((k) => k.trim()).filter(Boolean)
       : undefined,
@@ -101,6 +97,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       title: shareTitle(title),
       description,
       type: "article",
+      locale: SITE_CONFIG.locale,
       url: canonical,
       siteName: SITE_CONFIG.name,
       images: [
@@ -234,8 +231,7 @@ export default async function BlogDetailPage({ params }: Params) {
     ...latestOthers.filter((r) => !seenIds.has(r.id)),
   ].slice(0, 3);
 
-  // Canonical URL for share buttons (getBaseUrl prerender-safe)
-  const canonicalUrl = buildUrl(await getBaseUrl(), post.slug);
+  const canonicalUrl = articleUrl(post);
 
   // Reading time (fallback if not precomputed)
   const readMins =
@@ -268,7 +264,7 @@ export default async function BlogDetailPage({ params }: Params) {
     ),
     // Absolut via canonicalUrl (JSON-LD tidak di-resolve metadataBase).
     // Pakai proxy terkompresi juga supaya konsisten dengan og:image.
-    image: [absoluteOgImage(ogImageFor(coverImage), canonicalUrl)],
+    image: [absoluteOgImage(ogImageFor(post.ogImage || coverImage), SITE_URL)],
     datePublished: (post.publishedAt ?? post.createdAt).toISOString(),
     dateModified: post.updatedAt.toISOString(),
     author: {

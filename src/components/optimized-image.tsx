@@ -30,11 +30,12 @@ export function OptimizedImage({
   if (!canOptimize(src)) {
     return (
       <img src={src} alt={alt} className={`absolute inset-0 size-full ${className ?? ""}`}
-        loading={priority ? "eager" : "lazy"} decoding="async" />
+        loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} decoding="async" />
     );
   }
 
   return (
-    <Image src={src} alt={alt} fill sizes={sizes} quality={quality} preload={priority} className={className} />
+    <Image src={src} alt={alt} fill sizes={sizes} quality={quality} loading={priority ? "eager" : "lazy"}
+      fetchPriority={priority ? "high" : "auto"} className={className} />
   );
 }

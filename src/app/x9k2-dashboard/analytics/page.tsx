@@ -3,6 +3,8 @@ import { requireAdminSession } from "@/lib/admin-guard";
 import { topVisitPaths, visitStats, visitWindow } from "@/lib/visit-stats";
 import { AnalyticsManager } from "./analytics-manager";
 
+export const metadata = { title: "Analitik" };
+
 export default async function AdminAnalyticsPage() {
   await requireAdminSession();
   const createdAt = visitWindow();

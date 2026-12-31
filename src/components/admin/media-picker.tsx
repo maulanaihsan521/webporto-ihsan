@@ -3,7 +3,7 @@
 import { uploadBatch } from "@/components/admin/upload-media";
 import { OptimizedImage } from "@/components/optimized-image";
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useId, useState, useRef, useEffect, useCallback } from "react";
 import { Upload, ImageIcon, X, Loader2, FileText, Film, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -52,6 +52,8 @@ export function MediaPicker({
   accept = "image",
   className,
 }: MediaPickerProps) {
+  const triggerId = useId();
+  const request = useRef<AbortController | null>(null);
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<MediaItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -61,32 +63,36 @@ export function MediaPicker({
   const fileRef = useRef<HTMLInputElement>(null);
 
   const fetchMedia = useCallback(async () => {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
     setLoading(true);
     try {
       const params = new URLSearchParams();
       if (ACCEPT_MAP[accept]) params.set("type", ACCEPT_MAP[accept]);
       if (search) params.set("q", search);
-      const res = await fetch(`/api/media?${params.toString()}`);
+      const res = await fetch(`/api/media?${params.toString()}`, { signal: controller.signal });
       if (!res.ok) throw new Error("Failed to load media");
       const data = await res.json();
+      if (controller.signal.aborted) return;
       setItems(Array.isArray(data) ? data : []);
-    } catch (e: any) {
-      toast.error(e?.message || "Gagal memuat media");
+    } catch {
+      if (controller.signal.aborted) return;
+      setItems([]);
+      toast.error("Gagal memuat media. Coba lagi.");
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
   }, [accept, search]);
 
   useEffect(() => {
-    if (open) {
-      fetchMedia();
-    }
-  }, [open, fetchMedia]);
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    fetchMedia();
-  };
+    if (!open) return;
+    const timer = window.setTimeout(fetchMedia, search ? 250 : 0);
+    return () => {
+      window.clearTimeout(timer);
+      request.current?.abort();
+    };
+  }, [open, fetchMedia, search]);
 
   const handleUpload = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -158,31 +164,37 @@ export function MediaPicker({
 
   return (
     <div className={cn("space-y-2", className)}>
-      {label && <Label>{label}</Label>}
-      <div className="flex items-start gap-3">
+      {label && <Label htmlFor={triggerId}>{label}</Label>}
+      <div className="flex flex-wrap items-start gap-3">
         <div className="w-32 shrink-0">{renderPreview()}</div>
-        <div className="flex flex-col gap-2">
-          <Dialog open={open} onOpenChange={setOpen}>
+        <div className="flex min-w-0 max-w-full flex-col gap-2">
+          <Dialog open={open} onOpenChange={next => {
+            if (next) {
+              setSelected(value ?? null);
+              setSearch("");
+            }
+            setOpen(next);
+          }}>
             <DialogTrigger asChild>
-              <Button type="button" variant="outline" size="sm" className="rounded-lg">
-                <ImageIcon className="size-4" /> Pilih dari Library
+              <Button id={triggerId} type="button" variant="outline" size="sm" className="rounded-lg min-h-10" aria-label={label ? `Pilih media untuk ${label}` : "Pilih media"}>
+                <ImageIcon className="size-4" /> Pilih media
               </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-3xl max-h-[85vh] flex flex-col">
               <DialogHeader>
-                <DialogTitle>{label}</DialogTitle>
-                <DialogDescription>Pilih media yang sudah diupload atau upload file baru.</DialogDescription>
+                <DialogTitle>{label || "Pilih media"}</DialogTitle>
+                <DialogDescription>Pilih dari pustaka atau unggah berkas baru.</DialogDescription>
               </DialogHeader>
 
               <div className="flex flex-col sm:flex-row gap-2">
-                <form onSubmit={handleSearchSubmit} className="flex-1">
+                <div className="min-w-0 flex-1">
                   <Input
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Cari media..."
+                    type="search" aria-label="Cari media" placeholder="Cari media…"
                     className="rounded-lg"
                   />
-                </form>
+                </div>
                 <input
                   ref={fileRef}
                   type="file"
@@ -199,11 +211,11 @@ export function MediaPicker({
                   className="rounded-lg"
                 >
                   {uploading ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />}
-                  Upload
+                  Unggah
                 </Button>
               </div>
 
-              <div className="flex-1 overflow-y-auto max-h-[55vh] -mx-1 px-1">
+              <div className="min-h-32 flex-1 overflow-y-auto max-h-[55vh] -mx-1 px-1">
                 {loading ? (
                   <div className="flex items-center justify-center py-16">
                     <Loader2 className="size-6 animate-spin text-muted-foreground" />
@@ -221,6 +233,7 @@ export function MediaPicker({
                         <button
                           type="button"
                           key={m.id}
+                          aria-pressed={active}
                           onClick={() => setSelected(m.url)}
                           className={cn(
                             "group relative overflow-hidden rounded-lg border-2 transition-all text-left",
@@ -260,12 +273,12 @@ export function MediaPicker({
                 )}
               </div>
 
-              <div className="flex justify-between gap-2 pt-2 border-t">
-                <Button type="button" variant="ghost" size="sm" onClick={handleClear} disabled={!selected}>
-                  <X className="size-4" /> Hapus Pilihan
+              <div className="flex flex-wrap justify-between gap-2 pt-2 border-t">
+                <Button type="button" variant="ghost" size="sm" onClick={() => setSelected(null)} disabled={!selected}>
+                  <X className="size-4" /> Batal pilih
                 </Button>
                 <Button type="button" size="sm" onClick={handleConfirm} disabled={!selected}>
-                  <Check className="size-4" /> Pilih Media
+                  <Check className="size-4" /> Gunakan
                 </Button>
               </div>
             </DialogContent>

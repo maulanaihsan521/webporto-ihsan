@@ -3,6 +3,8 @@ import { requireAdminSession } from "@/lib/admin-guard";
 import { AdminDashboardClient } from "@/components/admin/dashboard-client";
 import { topVisitPaths, visitStats, visitWindow } from "@/lib/visit-stats";
 
+export const metadata = { title: "Dasbor" };
+
 export default async function AdminDashboardPage() {
   const session = await requireAdminSession();
   const period = visitWindow();

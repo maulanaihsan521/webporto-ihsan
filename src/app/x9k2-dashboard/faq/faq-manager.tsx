@@ -295,7 +295,7 @@ export function FaqManager({ data }: { data: FaqRow[] }) {
                     key={c}
                     type="button"
                     onClick={() => updateField("category", c)}
-                    className="text-[10px] px-2 py-0.5 rounded-full bg-muted hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors"
+                    className="text-xs min-h-9 px-3 py-1 rounded-full bg-muted hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors"
                   >
                     {c}
                   </button>

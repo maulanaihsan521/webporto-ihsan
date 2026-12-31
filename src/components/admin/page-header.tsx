@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { type LucideIcon } from "lucide-react";
 
 export function AdminPageHeader({
@@ -12,9 +11,7 @@ export function AdminPageHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: -10 }}
-      animate={{ opacity: 1, y: 0 }}
+    <div
       className="studio-heading flex flex-wrap items-center justify-between gap-4 mb-6"
     >
       <div className="flex items-center gap-3">
@@ -29,6 +26,6 @@ export function AdminPageHeader({
         </div>
       </div>
       {action}
-    </motion.div>
+    </div>
   );
 }

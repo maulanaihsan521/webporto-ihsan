@@ -11,7 +11,7 @@ export function ProfilePortrait({ photo, name }: { photo?: string; name: string 
     <div className={src === "/ihsan-cutout.webp" ? "portrait cutout" : "portrait"}>
       <div className="relative size-full overflow-hidden rounded-[10%] bg-transparent">
         {src === "/ihsan-cutout.webp" ? (
-          <Image src={cutout} alt={name} fill preload quality={90} sizes={sizes} placeholder="blur" className="object-cover" />
+          <Image src={cutout} alt={name} fill loading="eager" fetchPriority="high" quality={90} sizes={sizes} placeholder="blur" className="object-cover" />
         ) : (
           <OptimizedImage src={src} alt={name} priority quality={90} sizes={sizes} className="object-cover object-[50%_55%]" />
         )}

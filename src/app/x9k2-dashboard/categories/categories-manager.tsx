@@ -208,13 +208,13 @@ export function CategoriesManager({ data }: { data: CategoryRow[] }) {
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label>Nama</Label>
-                <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="contoh: Digital Marketing" className="rounded-xl" autoFocus />
+                <Label htmlFor="category-name">Nama</Label>
+                <Input id="category-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="contoh: Digital Marketing" className="rounded-xl" autoFocus />
               </div>
               <div className="space-y-1.5">
-                <Label>Tipe</Label>
+                <Label htmlFor="category-type">Tipe</Label>
                 <Select value={form.type} onValueChange={(v) => setForm({ ...form, type: v })}>
-                  <SelectTrigger className="rounded-xl"><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="category-type" className="rounded-xl"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {Object.entries(TYPE_STYLES).map(([key, val]) => (
                       <SelectItem key={key} value={key}>{val.label}</SelectItem>
@@ -224,12 +224,12 @@ export function CategoriesManager({ data }: { data: CategoryRow[] }) {
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label>Deskripsi (opsional)</Label>
-              <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} className="rounded-xl" />
+              <Label htmlFor="category-description">Deskripsi (opsional)</Label>
+              <Textarea id="category-description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} className="rounded-xl" />
             </div>
             <div className="space-y-1.5">
-              <Label>Warna (opsional)</Label>
-              <Input value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} placeholder="amber, rose, teal..." className="rounded-xl" />
+              <Label htmlFor="category-color">Warna (opsional)</Label>
+              <Input id="category-color" value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} placeholder="amber, rose, teal..." className="rounded-xl" />
             </div>
           </div>
           <DialogFooter>

@@ -40,7 +40,7 @@
   .photo-cell > span { max-width: 100%; font-size: .77rem; }
   .type-picker { width: 100%; }
   .type-picker button { padding: 6px; flex: 1; font-size: .84rem; }
-  .type-picker ~ select { flex-basis: 40%; }
+  .type-picker ~ select { flex: 1 1 11rem; padding-inline: 12px; }
 }
 html:has(.media-viewer[open]) { overflow: hidden; }
 dialog.media-viewer {

@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
 import {
   Search, Save, Loader2, Globe, FileText, ExternalLink, Image as ImageIcon,
   Sparkles,
@@ -89,8 +88,8 @@ export function SeoManager({ settings, blogCard, certificates }: {
     }
   };
 
-  const serpTitle = form.seo_meta_title || "Maulana Ihsan Rohim · Portfolio & CMS";
-  const serpDesc = form.seo_meta_description || "Portfolio, blog, dan layanan digital marketing dari Maulana Ihsan Rohim.";
+  const serpTitle = form.seo_meta_title || SITE_CONFIG.fullTitle;
+  const serpDesc = form.seo_meta_description || SITE_CONFIG.description;
   const serpUrl = SITE_URL.replace(/^https?:\/\//, "").replace(/\/$/, "");
 
   return (
@@ -205,9 +204,10 @@ export function SeoManager({ settings, blogCard, certificates }: {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="canonical">Canonical URL Override</Label>
+              <Label htmlFor="canonical">URL kanonis beranda</Label>
               <Input
                 id="canonical"
+                inputMode="url"
                 value={form.seo_canonical_url}
                 onChange={(e) => update("seo_canonical_url", e.target.value)}
                 placeholder={SITE_URL}
@@ -257,9 +257,7 @@ export function SeoManager({ settings, blogCard, certificates }: {
               </div>
               <h2 className="font-semibold">Google SERP Preview</h2>
             </div>
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
+            <div
               className="p-4 rounded-xl bg-white border"
             >
               <div className="flex items-center gap-2 mb-1">
@@ -275,7 +273,7 @@ export function SeoManager({ settings, blogCard, certificates }: {
                 {serpTitle}
               </h3>
               <p className="text-sm text-gray-600 mt-0.5 line-clamp-2">{serpDesc}</p>
-            </motion.div>
+            </div>
             <p className="text-[11px] text-muted-foreground">
               Begini tampilan situs Anda di hasil pencarian Google.
             </p>

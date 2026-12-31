@@ -2,6 +2,8 @@ import { db } from "@/lib/db";
 import { requireAdminSession } from "@/lib/admin-guard";
 import { MessagesManager } from "./messages-manager";
 
+export const metadata = { title: "Pesan" };
+
 export default async function AdminMessagesPage({ searchParams }: {
   searchParams: Promise<{ id?: string | string[]; filter?: string | string[] }>;
 }) {

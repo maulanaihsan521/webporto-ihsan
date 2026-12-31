@@ -2,6 +2,8 @@ import { db } from "@/lib/db";
 import { requireAdminSession } from "@/lib/admin-guard";
 import { BackupManager } from "./backup-manager";
 
+export const metadata = { title: "Cadangan" };
+
 export default async function AdminBackupPage() {
   const session = await requireAdminSession();
 

@@ -2,6 +2,8 @@ import { db } from "@/lib/db";
 import { requireAdminSession } from "@/lib/admin-guard";
 import { CertificateManager } from "./certificates-manager";
 
+export const metadata = { title: "Sertifikat" };
+
 export default async function AdminCertificatesPage() {
   await requireAdminSession();
 

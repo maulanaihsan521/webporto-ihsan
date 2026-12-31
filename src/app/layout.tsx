@@ -14,10 +14,10 @@ import { Providers } from "@/components/providers";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { getBaseUrl } from "@/lib/server-site-config";
 import { getSettings } from "@/lib/settings";
-import { filterValidSocials } from "@/lib/social-utils";
-import { DEFAULT_OG_IMAGE_URL, OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT, absoluteOgImage, adminOgImageFor } from "@/lib/og-image";
+import { canonicalUrl } from "@/lib/canonical";
+import { OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT, adminOgImageFor } from "@/lib/og-image";
 
-import { safeJsonLd } from "@/lib/utils";
+
 const editorial = Instrument_Serif({
   variable: "--font-editorial",
   subsets: ["latin"],
@@ -43,10 +43,6 @@ export async function generateMetadata(): Promise<Metadata> {
   // Fetch SEO settings from database (cached 5s by settings lib)
   const settings = await getSettings();
 
-  // Dynamic base URL dari incoming request headers (auto-detect domain).
-  // Pakai getBaseUrl() supaya metadataBase, canonical, OG URL selalu match
-  // domain yang user akses — tidak terikat env var NEXT_PUBLIC_SITE_URL
-  // yang di-inject saat build time (yang bisa jadi domain lama).
   const dynamicSiteUrl = await getBaseUrl();
 
   // SEO values: DB setting → SITE_CONFIG fallback
@@ -79,7 +75,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const googleVerification = settings.seo_google_verification ||
     process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION ||
     "";
-  const canonicalUrl = settings.seo_canonical_url || dynamicSiteUrl;
+  const canonical = canonicalUrl(settings.seo_canonical_url, "/");
   const twitterHandle = settings.seo_twitter_handle || SITE_CONFIG.twitter;
 
   const metadata: Metadata = {
@@ -114,7 +110,7 @@ export async function generateMetadata(): Promise<Metadata> {
       type: "website",
       locale: "id_ID",
       siteName: SITE_CONFIG.name,
-      url: dynamicSiteUrl,
+      url: canonical,
       images: [
         {
           url: ogImage,
@@ -132,7 +128,7 @@ export async function generateMetadata(): Promise<Metadata> {
       images: [ogImage],
     },
     alternates: {
-      canonical: canonicalUrl,
+      canonical,
       // Umumkan kehadiran RSS feed — crawler & reader bisa menemukannya
       // tanpa harus menebak URL /rss.xml.
       types: {
@@ -171,113 +167,13 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-// --- Structured Data (JSON-LD) ---------------------------------------
-// Google's primary signal for Site Name is `WebSite.name`.
-// We render both `WebSite` and `Person` schemas in <head> as separate
-// <script type="application/ld+json"> blocks — Google accepts multiple blocks.
-//
-// NOTE: personSchema is built inside RootLayout (async) because it needs
-// the profile photo URL from the database (settings.owner_photo).
-// Google requires an explicit `image` field in Person schema to reliably
-// show the person's photo in search results.
-
-function buildWebsiteSchema(profilePhotoUrl: string | null, metaDescription: string, siteUrl: string) {
-  return {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    name: SITE_CONFIG.name,
-    alternateName: SITE_CONFIG.alternateName,
-    url: siteUrl,
-    description: metaDescription,
-    inLanguage: "id-ID",
-    publisher: {
-      "@type": "Person",
-      name: SITE_CONFIG.name,
-      url: siteUrl,
-      // FIX Task 22: absolut berbasis domain runtime (bukan SITE_CONFIG.ogImage
-      // yang absolut domain lama redirect 308).
-      // FIX 2026-09-17: JSON-LD image juga via proxy (JPEG) — konsisten dengan
-      // og:image; og-default.webp mentah tidak dirender WhatsApp.
-      image: profilePhotoUrl || absoluteOgImage(DEFAULT_OG_IMAGE_URL, siteUrl),
-    },
-    potentialAction: {
-      "@type": "SearchAction",
-      target: {
-        "@type": "EntryPoint",
-        urlTemplate: `${siteUrl}/search?q={search_term_string}`,
-      },
-      "query-input": "required name=search_term_string",
-    },
-  };
-}
-
-function buildPersonSchema(
-  profilePhotoUrl: string | null,
-  metaDescription: string,
-  siteUrl: string,
-  socialUrls: string[],
-) {
-  return {
-    "@context": "https://schema.org",
-    "@type": "Person",
-    name: SITE_CONFIG.name,
-    alternateName: SITE_CONFIG.alternateName,
-    url: siteUrl,
-    image: profilePhotoUrl || absoluteOgImage(DEFAULT_OG_IMAGE_URL, siteUrl),
-    jobTitle: "Digital Marketing Specialist & Financial Market Analyst",
-    description: metaDescription,
-    knowsAbout: [
-      "Digital Marketing",
-      "Social Media Management",
-      "Photography",
-      "Videography",
-      "Video Editing",
-      "Financial Market Analysis",
-    ],
-    // FIX 2026-09-20: sameAs menghubungkan Person ke profil sosial valid —
-    // sinyal knowledge graph Google (profil yang tidak valid difilter,
-    // mis. placeholder "https://facebook.com/").
-    ...(socialUrls.length > 0 ? { sameAs: socialUrls } : {}),
-  };
-}
-
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // Fetch settings to get the profile photo URL for Person schema `image` field
-  // and SEO meta description for JSON-LD schemas.
-  const settings = await getSettings();
-  const profilePhotoUrl = settings.owner_photo || null;
-  const metaDescription = settings.seo_meta_description || SITE_CONFIG.description;
-  // Dynamic site URL dari incoming request headers (auto-detect domain)
-  const dynamicSiteUrl = await getBaseUrl();
-
-  const websiteSchema = buildWebsiteSchema(profilePhotoUrl, metaDescription, dynamicSiteUrl);
-  // sameAs: hanya URL sosial valid (github/linkedin/instagram/tiktok/wa aktif)
-  const socialUrls = filterValidSocials({
-    github: settings.social_github,
-    linkedin: settings.social_linkedin,
-    instagram: settings.social_instagram,
-    tiktok: settings.social_tiktok,
-    youtube: settings.social_youtube,
-    facebook: settings.social_facebook,
-  });
-  const personSchema = buildPersonSchema(profilePhotoUrl, metaDescription, dynamicSiteUrl, socialUrls);
-
   return (
     <html lang="id" suppressHydrationWarning>
-      <head>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: safeJsonLd(websiteSchema) }}
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: safeJsonLd(personSchema) }}
-        />
-      </head>
       <body
         className={`${jakarta.variable} ${editorial.variable} ${geistMono.variable} antialiased bg-background text-foreground`}
       >

@@ -22,16 +22,26 @@ export function MobileBottomNav() {
 
   useEffect(() => {
     const nav = dock.current;
-    if (!nav || pathname !== "/about") return;
+    if (!nav) return;
     let last = window.scrollY;
     const update = () => {
-      const y = Math.max(0, window.scrollY);
-      if (y > 64 && Math.abs(y - last) < 9) return;
-      nav.toggleAttribute("data-collapsed", y > 64 && y > last);
+      const limit = document.documentElement.scrollHeight - window.innerHeight;
+      const y = Math.max(0, Math.min(window.scrollY, limit));
+      if (y > 64 && y < limit - 2 && Math.abs(y - last) < 9) return;
+      nav.toggleAttribute("data-collapsed", y > 64 && y > last && y < limit - 2);
       last = y;
     };
-    window.addEventListener("scroll", update, { passive: true });
+    const mobile = window.matchMedia("(max-width: 1023px)");
+    const sync = () => {
+      last = window.scrollY;
+      nav.removeAttribute("data-collapsed");
+      if (mobile.matches) window.addEventListener("scroll", update, { passive: true });
+      else window.removeEventListener("scroll", update);
+    };
+    sync();
+    mobile.addEventListener("change", sync);
     return () => {
+      mobile.removeEventListener("change", sync);
       window.removeEventListener("scroll", update);
       nav.removeAttribute("data-collapsed");
     };
@@ -48,7 +58,8 @@ export function MobileBottomNav() {
           const isActive =
             item.href === "/"
               ? pathname === "/"
-              : pathname.startsWith(item.href);
+              : pathname === item.href || pathname.startsWith(item.href + "/") ||
+                (item.href === "/about" && /^\/(experience|skills|education|certificates)(\/|$)/.test(pathname));
           const Icon = item.icon;
 
           return (

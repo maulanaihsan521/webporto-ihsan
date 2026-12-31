@@ -11,7 +11,7 @@ export async function latestBlogCard() {
     orderBy: { publishedAt: "desc" },
     select: { coverImage: true, ogImage: true },
   }).catch(() => null);
-  const url = ogImageFor(post?.coverImage || post?.ogImage);
+  const url = ogImageFor(post?.ogImage || post?.coverImage);
   return url.startsWith("/api/og-image?") ? url + "&layout=blog" : "/uploads/share/blog.jpg";
 }
 
@@ -23,7 +23,7 @@ export async function pageMetadata(path: string): Promise<Metadata> {
   return {
     title: { absolute: title + " | " + SITE_CONFIG.name },
     description,
-    alternates: { canonical: path },
+    alternates: { canonical: path, types: { "application/rss+xml": "/rss.xml" } },
     ...(["/search", "/sitemap"].includes(path) && { robots: { index: false, follow: true } }),
     openGraph: {
       title, description, url: path,

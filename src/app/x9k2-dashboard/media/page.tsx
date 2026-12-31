@@ -2,6 +2,8 @@ import { db } from "@/lib/db";
 import { requireAdminSession } from "@/lib/admin-guard";
 import { MediaManager } from "./media-manager";
 
+export const metadata = { title: "Pustaka media" };
+
 export default async function AdminMediaPage() {
   await requireAdminSession();
 

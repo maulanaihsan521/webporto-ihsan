@@ -461,3 +461,10 @@ h1, h2, h3, h4, h5, h6 {
     block-size: 0;
   }
 }
+
+/* Keep controls usable at native zoom, including forms rendered in portals. */
+@media (max-width: 767px) {
+  :is(.admin-shell, [role="dialog"], .site, main) :is(input:not([type="checkbox"], [type="radio"], [type="file"]), textarea, select) {
+    font-size: max(1rem, 1em);
+  }
+}

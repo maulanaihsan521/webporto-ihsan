@@ -11,7 +11,7 @@ import {
 export async function GET() {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    if (session.role !== "ADMIN") return NextResponse.json({ error: "Forbidden: admin only" }, { status: 403 });
+  if (session.role !== "ADMIN") return NextResponse.json({ error: "Forbidden: admin only" }, { status: 403 });
   const settings = await getSettings();
   return NextResponse.json(settings);
 }
@@ -19,7 +19,7 @@ export async function GET() {
 export async function PUT(req: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    if (session.role !== "ADMIN") return NextResponse.json({ error: "Forbidden: admin only" }, { status: 403 });
+  if (session.role !== "ADMIN") return NextResponse.json({ error: "Forbidden: admin only" }, { status: 403 });
 
   try {
     const body = await req.json();
@@ -42,11 +42,10 @@ export async function PUT(req: NextRequest) {
       },
     });
 
-      revalidatePublicPages();
-  return NextResponse.json({ ok: true });
-  } catch (e: any) {
-    console.error("Settings update error:", e);
-    console.error(e);
+    revalidatePublicPages();
+    return NextResponse.json({ ok: true });
+  } catch {
+    console.error("Gagal memperbarui pengaturan situs.");
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

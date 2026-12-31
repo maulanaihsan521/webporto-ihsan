@@ -2,6 +2,8 @@ import { db } from "@/lib/db";
 import { requireAdminSession } from "@/lib/admin-guard";
 import { ServicesManager } from "./services-manager";
 
+export const metadata = { title: "Layanan" };
+
 export default async function AdminServicesPage() {
   await requireAdminSession();
 

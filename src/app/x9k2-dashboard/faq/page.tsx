@@ -2,6 +2,8 @@ import { db } from "@/lib/db";
 import { requireAdminSession } from "@/lib/admin-guard";
 import { FaqManager } from "./faq-manager";
 
+export const metadata = { title: "FAQ" };
+
 export default async function AdminFaqPage() {
   await requireAdminSession();
 

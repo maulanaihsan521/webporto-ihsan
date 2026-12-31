@@ -2,6 +2,8 @@ import { db } from "@/lib/db";
 import { requireAdminSession } from "@/lib/admin-guard";
 import { VisitorsManager } from "./visitors-manager";
 
+export const metadata = { title: "Kunjungan" };
+
 export default async function AdminVisitorsPage() {
   await requireAdminSession();
 
