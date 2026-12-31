@@ -97,7 +97,7 @@ export default async function PortfolioPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(portfolioJsonLd) }} />
       <div className="chapter-heading">
         <h1>Karya <em>pilihan</em></h1>
-        <p>Website, potret, dan video yang pernah aku kerjakan. Buka setiap proyek untuk melihat peranku dan hasil akhirnya.</p>
+        <p>Website, pengalaman virtual, potret, dan video yang pernah aku kerjakan. Buka setiap proyek untuk melihat peranku dan hasil akhirnya.</p>
       </div>
       <PortfolioExplorer portfolios={typedPortfolios} categories={typedCategories} />
       <NextStep title="Punya proyek serupa?" href="/contact" label="Hubungi aku" secondary={["/about", "Tentang aku"]} />

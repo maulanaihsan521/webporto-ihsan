@@ -156,8 +156,10 @@ export default async function PortfolioDetailPage({ params }: Params) {
   const galleryType = portfolio.slug === "fotografer-editor" ? "foto"
     : portfolio.slug === "videografer-editor" ? "video" : null;
   const useGallery = galleryType && (portfolio.demoUrl === SITE_URL + "/gallery" || portfolio.demoUrl === "/gallery");
+  const isRobloxDemo = Boolean(portfolio.demoUrl && /^https:\/\/(?:www\.)?roblox\.com\/games\/\d+(?:\/|$|[?#])/i.test(portfolio.demoUrl));
+  const isDirectVideo = Boolean(portfolio.videoUrl && /\.(mp4|webm)(?:$|[?#])/i.test(portfolio.videoUrl));
   const projectLinks = [
-    { key: "demo", label: portfolio.slug === "fotografer-editor" || portfolio.slug === "videografer-editor" ? "Lihat koleksi" : "Buka demo", icon: ExternalLink, url: portfolio.demoUrl },
+    { key: "demo", label: portfolio.slug === "fotografer-editor" || portfolio.slug === "videografer-editor" ? "Lihat koleksi" : isRobloxDemo ? "Main di Roblox" : "Buka demo", icon: ExternalLink, url: portfolio.demoUrl },
     { key: "github", label: "Kode sumber", icon: Github, url: portfolio.githubUrl },
     { key: "figma", label: "Figma", icon: Figma, url: portfolio.figmaUrl },
     { key: "youtube", label: "YouTube", icon: Youtube, url: portfolio.youtubeUrl },
@@ -274,11 +276,28 @@ export default async function PortfolioDetailPage({ params }: Params) {
           {portfolio.videoUrl && /^(https?:\/\/|\/(?![\/\\]))/i.test(portfolio.videoUrl) && (
             <section className="case-section">
               <h2>Video proyek</h2>
-              <a href={portfolio.videoUrl} target="_blank" rel="noopener noreferrer"
-                className="relative aspect-video grid place-items-center bg-muted overflow-hidden rounded-2xl" aria-label="Putar video proyek">
-                {portfolio.thumbnail && <OptimizedImage quality={90} src={portfolio.thumbnail} alt="" sizes="(max-width: 850px) 90vw, 760px" className="object-cover" />}
-                <PlayCircle className="relative size-14 bg-black/70 rounded-full text-white" />
-              </a>
+              {isDirectVideo ? (
+                <figure className="space-y-2">
+                  <video controls playsInline preload="none" width={1280} height={720}
+                    {...{ loading: "lazy" }}
+                    poster={banner || undefined} src={portfolio.videoUrl}
+                    className="w-full aspect-video rounded-2xl bg-black" aria-label={`Video proyek ${portfolio.title}`}>
+                    {portfolio.slug === "tel-u-capstone-expo" && (
+                      <track kind="captions" src="/captions/tel-u-capstone-expo.vtt" srcLang="id" label="Bahasa Indonesia" />
+                    )}
+                    Browser ini tidak mendukung pemutaran video.
+                  </video>
+                  <figcaption className="text-sm text-muted-foreground">
+                    Trailer proyek. <a className="text-link" href={portfolio.videoUrl} target="_blank" rel="noopener noreferrer">Buka video di tab baru</a>
+                  </figcaption>
+                </figure>
+              ) : (
+                <a href={portfolio.videoUrl} target="_blank" rel="noopener noreferrer"
+                  className="relative aspect-video grid place-items-center bg-muted overflow-hidden rounded-2xl" aria-label="Putar video proyek">
+                  {portfolio.thumbnail && <OptimizedImage quality={90} src={portfolio.thumbnail} alt="" sizes="(max-width: 850px) 90vw, 760px" className="object-cover" />}
+                  <PlayCircle className="relative size-14 bg-black/70 rounded-full text-white" />
+                </a>
+              )}
             </section>
           )}
           <div className="case-share">
